@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye, Share2 } from "lucide-react";
 import { useState } from "react";
 import { monthLabel } from "@/lib/months";
 import { btn, CopyButton } from "./ui";
@@ -45,15 +46,15 @@ export function BillShare({ month, society, billText, disabled }: { month: strin
   return (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={`${btn.primary} col-span-2`} disabled={disabled || busy} onClick={share}>
-          {busy ? "Making image…" : "📤 Share bill image (WhatsApp)"}
+        <button type="button" className={`${btn.whatsapp} col-span-2`} disabled={disabled || busy} onClick={share}>
+          <Share2 size={18} /> {busy ? "Making image…" : "Share bill image on WhatsApp"}
         </button>
         <a href={disabled ? undefined : url} target="_blank" rel="noopener" className={`${btn.secondary} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
-          👁 Preview
+          <Eye size={18} /> Preview
         </a>
-        {billText && <CopyButton label="💬 Copy as text" text={billText} />}
+        {billText && <CopyButton label="Copy text" text={billText} />}
       </div>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-rose-700">{error}</p>}
     </div>
   );
 }
