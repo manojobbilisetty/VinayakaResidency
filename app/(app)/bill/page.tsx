@@ -1,8 +1,9 @@
-import { BillActions } from "@/components/bill-actions";
+import { FinalActions } from "@/components/final-actions";
+import { MonthSheet, type SheetExpense } from "@/components/month-sheet";
 import { PageHeader } from "@/components/page-header";
 import { Card } from "@/components/ui";
-import { isWaterCategory } from "@/lib/constants";
-import { loadAll, readingFormRows, resolveMonth } from "@/lib/data";
+import { SHEET_CATEGORIES, isWaterCategory } from "@/lib/constants";
+import { loadAll, pendingForMonth, readingFormRows, resolveMonth } from "@/lib/data";
 import { formatNumber, formatPaise, toPaise } from "@/lib/money";
 import { monthLabel } from "@/lib/months";
 import { gate } from "@/lib/session";
@@ -25,7 +26,16 @@ export default async function BillPage({ searchParams }: PageProps<"/bill">) {
       `Expenses for ${monthLabel(month)} changed after finalizing (frozen: ${formatPaise(bill.waterPoolPaise + bill.commonPoolPaise)}, now: ${formatPaise(liveWater + liveCommon)}). The bill stays frozen; reopen and finalize again to update it.`,
     );
   }
-  const softWarnings = (bill?.warnings ?? []).filter((w) => !w.includes("meter reading missing") && !w.includes("less than"));
+  const pending = pendingForMonth(all, month);
+  const sheetRows = readingFormRows(all.readings, month).map((r) => ({ ...r, pendingPaise: pending.get(r.flatId) ?? 0 }));
+  const sheetExpenses: SheetExpense[] = SHEET_CATEGORIES.map((category) => {
+    const rows = monthExpenses.filter((e) => e.category === category);
+    return { category, label: category, paise: rows.reduce((t, e) => t + toPaise(e.amount), 0), editable: rows.length <= 1, entries: rows.length };
+  });
+  const extraMap = new Map<string, number>();
+  for (const e of monthExpenses) if (!(SHEET_CATEGORIES as readonly string[]).includes(e.category)) extraMap.set(e.category, (extraMap.get(e.category) ?? 0) + toPaise(e.amount));
+  const extraExpenses = [...extraMap].map(([category, paise]) => ({ category, paise }));
+  const text = bill ? billText(societyName, upiNumber, bill) : null;
 
   return (
     <>
@@ -36,7 +46,7 @@ export default async function BillPage({ searchParams }: PageProps<"/bill">) {
             bill.status === "final" ? (
               <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-800">
                 🔒 Finalized{row?.finalizedAt ? ` ${row.finalizedAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })}` : ""}
-                {row?.finalizedBy ? ` by ${row.finalizedBy.split("@")[0]}` : ""}
+                
               </span>
             ) : (
               <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">Draft</span>
@@ -46,6 +56,8 @@ export default async function BillPage({ searchParams }: PageProps<"/bill">) {
           )}
         </div>
 
+        {bill?.status === "final" ? (
+          <>
         <Card className="grid grid-cols-2 gap-4 tabular">
           <div>
             <p className="text-xs font-semibold uppercase text-sky-700">Water · split by meter</p>
@@ -74,7 +86,7 @@ export default async function BillPage({ searchParams }: PageProps<"/bill">) {
           </Card>
         )}
 
-        {bill && (
+        {(
           <div className="overflow-x-auto rounded-2xl border border-stone-200 bg-white shadow-sm">
             <table className="w-full text-right text-xs tabular">
               <thead className="bg-stone-100 text-[10px] uppercase text-stone-600">
@@ -123,15 +135,19 @@ export default async function BillPage({ searchParams }: PageProps<"/bill">) {
             )}
           </div>
         )}
-
-        <BillActions
-          month={month}
-          status={bill?.status ?? null}
-          hasBill={!!bill}
-          readings={readingFormRows(all.readings, month)}
-          billText={bill ? billText(societyName, upiNumber, bill) : null}
-          softWarnings={softWarnings}
-        />
+            <FinalActions month={month} society={societyName} billText={text!} />
+          </>
+        ) : (
+          <MonthSheet
+            month={month}
+            hasBill={!!bill}
+            rows={sheetRows}
+            sheetExpenses={sheetExpenses}
+            extraExpenses={extraExpenses}
+            society={societyName}
+            billText={text}
+          />
+        )}
       </main>
     </>
   );

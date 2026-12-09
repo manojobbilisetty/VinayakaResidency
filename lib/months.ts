@@ -42,3 +42,14 @@ export function todayIST(): string {
 export function currentMonthIST(): string {
   return todayIST().slice(0, 7);
 }
+
+/** Date for an expense entered on a month's sheet: today if it's that month, else the month's last day (or first, for future months). */
+export function defaultExpenseDate(month: string): string {
+  const today = todayIST();
+  const cur = today.slice(0, 7);
+  if (month === cur) return today;
+  if (month > cur) return `${month}-01`;
+  const [y, m] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return `${month}-${String(last).padStart(2, "0")}`;
+}

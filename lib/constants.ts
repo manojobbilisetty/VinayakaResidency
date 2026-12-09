@@ -30,3 +30,21 @@ export type SalaryType = (typeof SALARY_TYPES)[number];
 
 export const DEFAULT_SOCIETY_NAME = "Vinayaka Residency";
 export const DEFAULT_UPI = "0000000000";
+
+/** The expense lines on the monthly sheet, in the order of the Excel sheet. */
+export const SHEET_CATEGORIES = [
+  "Manjeera water",
+  "Water tanker",
+  "Watchman salary",
+  "Power bill",
+  "Dust collection",
+  "Other",
+] as const;
+
+/** Display names that match the committee's Excel sheet. */
+export const CATEGORY_LABELS: Record<string, string> = {
+  "Manjeera water": "Manjeera",
+  "Water tanker": "Water tankers",
+  Other: "Other expenses",
+};
+export const categoryLabel = (c: string) => CATEGORY_LABELS[c] ?? c;
