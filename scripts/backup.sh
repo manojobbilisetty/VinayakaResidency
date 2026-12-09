@@ -15,7 +15,8 @@ OUT="$DIR/$DATE.sql.gz"
 TMP="$OUT.partial"
 
 echo "pg_dump: $(pg_dump --version)"
-pg_dump --no-owner --no-acl --format=plain "$NEON_BACKUP_URL" | gzip -9 > "$TMP"
+# Only the app's schemas: Neon may add its own (e.g. neon_auth) that the read-only role cannot read.
+pg_dump --no-owner --no-acl --format=plain --schema=public --schema=drizzle "$NEON_BACKUP_URL" | gzip -9 > "$TMP"
 
 # Sanity checks: valid gzip, completed dump, contains our tables.
 gzip -t "$TMP"
