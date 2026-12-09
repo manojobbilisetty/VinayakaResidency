@@ -13,7 +13,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const frozen = all.bills.some((b) => b.month === month && b.status === "final");
   return (
     <>
-      <PageHeader title="Expenses" society={all.settings.societyName} month={month} />
+      <PageHeader title="Spend" society={all.settings.societyName} month={month} />
       <main className="mx-auto max-w-lg space-y-4 p-4">
         <Expenses month={month} items={items} frozen={frozen} />
       </main>

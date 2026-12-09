@@ -32,7 +32,7 @@ export default async function TrashPage() {
   const [settings, trash, log] = await Promise.all([getSettings(), loadTrash(), loadAudit(300)]);
   return (
     <>
-      <PageHeader title="Trash & history" society={settings.societyName} />
+      <PageHeader title="Trash & history" society={settings.societyName} back="/more" />
       <main className="mx-auto max-w-lg space-y-6 p-4">
         <section>
           <h2 className="mb-2 font-semibold">Trash</h2>

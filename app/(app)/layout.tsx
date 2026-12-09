@@ -5,7 +5,7 @@ import { gate } from "@/lib/session";
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   await gate();
   return (
-    <div className="pb-24">
+    <div className="pb-28">
       {children}
       <Suspense>
         <BottomNav />

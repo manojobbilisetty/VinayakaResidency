@@ -15,7 +15,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
   const settings = await getSettings();
   return (
     <>
-      <PageHeader title="More" society={settings.societyName} />
+      <PageHeader title="More" society={settings.societyName} back={`/?m=${month}`} />
       <main className="mx-auto max-w-lg space-y-3 p-4">
         <Link href="/trash" className={item}>
           🗑️ Trash &amp; history <span aria-hidden>›</span>

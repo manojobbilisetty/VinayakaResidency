@@ -15,7 +15,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const url = settings.residentToken && host ? `${proto}://${host}/r/${settings.residentToken}` : null;
   return (
     <>
-      <PageHeader title="Settings" society={settings.societyName} />
+      <PageHeader title="Settings" society={settings.societyName} back="/more" />
       <main className="mx-auto max-w-lg space-y-4 p-4">
         <SettingsForm societyName={settings.societyName} upiNumber={settings.upiNumber} openingBalance={settings.openingBalance} />
         <ResidentLink url={url} />

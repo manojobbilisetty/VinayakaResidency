@@ -3,8 +3,8 @@
 /* Light theme only, even when the phone is in dark mode. */
 :root {
   color-scheme: light;
-  --background: #fffbf2;
-  --foreground: #1c1917;
+  --background: #f4f4f5;
+  --foreground: #18181b;
 }
 
 @theme inline {
@@ -21,21 +21,33 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-input,
-select,
-textarea {
-  color-scheme: light;
-  font-size: 16px; /* stops iOS zooming into inputs */
+@layer base {
+  input,
+  select,
+  textarea {
+    color-scheme: light;
+    font-size: 16px; /* stops iOS zooming into inputs */
+  }
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes sheet-up {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
+/* Hide number-input spinners; we use inputMode for the keypad. */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
-.sheet-up {
-  animation: sheet-up 180ms ease-out;
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.9; }
+}
+.twinkle {
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twinkle { animation: none; }
 }
