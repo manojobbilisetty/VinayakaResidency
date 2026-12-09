@@ -8,7 +8,6 @@ const TABS = [
   { href: "/", label: "Collect", icon: "🏢" },
   { href: "/bill", label: "Bill", icon: "🧾" },
   { href: "/expenses", label: "Spend", icon: "💸" },
-  { href: "/staff", label: "Staff", icon: "🧑‍✈️" },
   { href: "/year", label: "Year", icon: "📅" },
   { href: "/more", label: "More", icon: "⋯" },
 ];
@@ -20,7 +19,7 @@ export function BottomNav() {
   const q = m ? `?m=${m}` : "";
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto grid max-w-lg grid-cols-6">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((t) => {
           const active = t.href === "/" ? path === "/" : path.startsWith(t.href) || (t.href === "/more" && (path.startsWith("/trash") || path.startsWith("/settings")));
           return (

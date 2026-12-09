@@ -3,7 +3,7 @@
 import { restoreRecord } from "@/app/actions";
 import { btn, ResultNote, useAction } from "./ui";
 
-type Entity = "payment" | "expense" | "reading" | "salary_entry" | "member";
+type Entity = "payment" | "expense" | "reading";
 
 export function RestoreButton({ entity, id }: { entity: string; id: string }) {
   const a = useAction();

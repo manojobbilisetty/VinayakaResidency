@@ -16,7 +16,6 @@ export interface ExpenseItem {
   details: string | null;
   paidBy: string | null;
   mode: string | null;
-  linkedToSalary: boolean;
 }
 
 const COLORS: Record<string, string> = {
@@ -143,9 +142,6 @@ function ExpenseForm({ item, pageMonth, onDone }: { item: ExpenseItem | null; pa
         save.run(() => (item ? updateExpense(item.id, v) : addExpense(v)), onDone);
       }}
     >
-      {item?.linkedToSalary && (
-        <p className="rounded-xl bg-violet-50 px-3 py-2 text-sm text-violet-900">Created from the Staff screen. Changes here update that salary entry too.</p>
-      )}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Date paid">
           <input
@@ -220,7 +216,7 @@ function ExpenseForm({ item, pageMonth, onDone }: { item: ExpenseItem | null; pa
             className={`${btn.danger} w-full`}
             disabled={del.pending}
             onClick={() =>
-              confirm(`Move this ${item.category} expense to Trash?${item.linkedToSalary ? " The linked salary entry goes too." : ""}`) &&
+              confirm(`Move this ${item.category} expense to Trash?`) &&
               del.run(() => deleteRecord("expense", String(item.id)), onDone)
             }
           >

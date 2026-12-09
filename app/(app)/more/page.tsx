@@ -20,11 +20,9 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
         <Link href="/trash" className={item}>
           🗑️ Trash &amp; history <span aria-hidden>›</span>
         </Link>
-        {viewer.role === "admin" && (
-          <Link href="/settings" className={item}>
-            ⚙️ Settings &amp; members <span aria-hidden>›</span>
-          </Link>
-        )}
+        <Link href="/settings" className={item}>
+          ⚙️ Settings &amp; resident link <span aria-hidden>›</span>
+        </Link>
         <a href={`/api/export/excel?m=${month}`} className={item}>
           📊 Download Excel ({monthLabel(month)}) <span aria-hidden>↓</span>
         </a>
@@ -32,7 +30,7 @@ export default async function MorePage({ searchParams }: PageProps<"/more">) {
           💾 Download full backup (JSON) <span aria-hidden>↓</span>
         </a>
         <Card className="text-sm text-stone-600">
-          Signed in as <strong>{viewer.email}</strong> ({viewer.role})
+          Signed in as <strong>{viewer.user}</strong>
           <form
             className="mt-3"
             action={async () => {

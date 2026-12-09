@@ -5,7 +5,7 @@ import type { Expense, Flat, MeterReading, Payment } from "@/db/schema";
 import { computeLedger, flatPayStatus, paidIndex, type BillLine, type MonthBill, type PayStatus } from "./billing";
 import { DEFAULT_SOCIETY_NAME, DEFAULT_UPI, FLAT_IDS } from "./constants";
 import { formatPaise, toPaise } from "./money";
-import { currentMonthIST, isMonth, prevMonth } from "./months";
+import { currentMonthIST, isMonth, monthLabel, prevMonth } from "./months";
 
 export interface AppSettings {
   societyName: string;
@@ -118,6 +118,18 @@ export function summariseMonth(all: AllData, month: string): MonthSummary {
   };
 }
 
+/** Computed previous pending (paise) per flat for a month: last month's total − payments against it. */
+export function pendingForMonth(all: AllData, month: string): Map<string, number> {
+  const prev = all.ledger.get(prevMonth(month));
+  const paid = paidIndex(all.payments);
+  const out = new Map<string, number>();
+  for (const id of FLAT_IDS) {
+    const line = prev?.lines.find((l) => l.flatId === id);
+    out.set(id, line ? Math.max(0, line.total * 100 - (paid.get(`${prev!.month}|${id}`) ?? 0)) : 0);
+  }
+  return out;
+}
+
 /** Rows for the meter-reading editor: saved values, or "from" = last month's "to". */
 export function readingFormRows(readings: MeterReading[], month: string) {
   const prev = prevMonth(month);
@@ -138,20 +150,16 @@ export function readingFormRows(readings: MeterReading[], month: string) {
 export async function loadTrash() {
   const db = getDb();
   const del = <T extends { deletedAt: unknown }>(t: T) => isNotNull(t.deletedAt as never);
-  const [payments, expenses, readings, salary, members] = await Promise.all([
+  const [payments, expenses, readings] = await Promise.all([
     db.select().from(schema.payments).where(del(schema.payments)),
     db.select().from(schema.expenses).where(del(schema.expenses)),
     db.select().from(schema.meterReadings).where(del(schema.meterReadings)),
-    db.select().from(schema.salaryEntries).where(del(schema.salaryEntries)),
-    db.select().from(schema.members).where(del(schema.members)),
   ]);
-  type Item = { entity: string; id: string; label: string; deletedAt: Date; deletedBy: string | null };
+  type Item = { entity: "payment" | "expense" | "reading"; id: string; label: string; deletedAt: Date; deletedBy: string | null };
   const items: Item[] = [
-    ...payments.map((p) => ({ entity: "payment", id: String(p.id), label: `Payment · flat ${p.flatId} · ${formatPaise(toPaise(p.amount))} · ${p.billMonth} bill`, deletedAt: p.deletedAt!, deletedBy: p.deletedBy })),
-    ...expenses.map((e) => ({ entity: "expense", id: String(e.id), label: `Expense · ${e.category} · ${formatPaise(toPaise(e.amount))} · ${e.month}`, deletedAt: e.deletedAt!, deletedBy: e.deletedBy })),
-    ...readings.map((r) => ({ entity: "reading", id: String(r.id), label: `Meter reading · flat ${r.flatId} · ${r.month} · ${r.readingFrom}→${r.readingTo}`, deletedAt: r.deletedAt!, deletedBy: r.deletedBy })),
-    ...salary.map((s) => ({ entity: "salary_entry", id: String(s.id), label: `Staff ${s.type} · ${formatPaise(toPaise(s.amount))} · ${s.month}`, deletedAt: s.deletedAt!, deletedBy: s.deletedBy })),
-    ...members.map((m) => ({ entity: "member", id: m.email, label: `Member · ${m.email} (${m.role})`, deletedAt: m.deletedAt!, deletedBy: m.deletedBy })),
+    ...payments.map((p) => ({ entity: "payment" as const, id: String(p.id), label: `Payment · flat ${p.flatId} · ${formatPaise(toPaise(p.amount))} · ${monthLabel(p.billMonth)} bill`, deletedAt: p.deletedAt!, deletedBy: p.deletedBy })),
+    ...expenses.map((e) => ({ entity: "expense" as const, id: String(e.id), label: `Expense · ${e.category} · ${formatPaise(toPaise(e.amount))} · ${monthLabel(e.month)}`, deletedAt: e.deletedAt!, deletedBy: e.deletedBy })),
+    ...readings.map((r) => ({ entity: "reading" as const, id: String(r.id), label: `Meter reading · flat ${r.flatId} · ${monthLabel(r.month)} · ${r.readingFrom}→${r.readingTo}`, deletedAt: r.deletedAt!, deletedBy: r.deletedBy })),
   ];
   return items.sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
 }

@@ -126,6 +126,8 @@ export const payments = pgTable(
   ],
 );
 
+/** Not used by the app any more (the watchman salary is a normal expense, and login is a single
+ *  username/password). Kept so no migration has to drop a table. */
 export const staff = pgTable(
   "staff",
   {
@@ -141,6 +143,8 @@ export const staff = pgTable(
   (t) => [check("staff_salary_nonneg", sql`${t.monthlySalary} >= 0`)],
 );
 
+/** Not used by the app any more (the watchman salary is a normal expense, and login is a single
+ *  username/password). Kept so no migration has to drop a table. */
 export const salaryEntries = pgTable(
   "salary_entries",
   {
@@ -171,6 +175,8 @@ export const settings = pgTable("settings", {
   ...softDelete,
 });
 
+/** Not used by the app any more (the watchman salary is a normal expense, and login is a single
+ *  username/password). Kept so no migration has to drop a table. */
 export const members = pgTable(
   "members",
   {

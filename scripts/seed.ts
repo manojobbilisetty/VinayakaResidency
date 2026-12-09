@@ -3,9 +3,9 @@
  *
  *   npm run db:seed
  *
- * - Always makes sure the 12 flats, default settings and the ADMIN_EMAIL member exist
+ * - Always makes sure the 12 flats and default settings exist
  *   (never overwrites values someone already edited).
- * - Loads November 2026 (readings, expenses, payments, watchman) exactly once,
+ * - Loads November 2026 (readings, expenses, payments) exactly once,
  *   guarded by the settings key "seeded:2026-11". Never deletes or updates rows.
  */
 import { config } from "dotenv";
@@ -37,7 +37,7 @@ const NOV_READINGS: [string, number, number][] = [
 const NOV_EXPENSES: [string, string][] = [
   ["Manjeera water", "6500.00"],
   ["Water tanker", "3900.00"],
-  // "Watchman salary" 6000 is created below together with its salary entry.
+  // "Watchman salary" 6000 is added below with a note.
   ["Power bill", "5074.00"],
   ["Dust collection", "1200.00"],
   ["Other", "1000.00"],
@@ -79,18 +79,6 @@ async function main() {
       }
     }
 
-    // Admin member
-    const admin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    if (admin) {
-      const rows = await tx.insert(schema.members).values({ email: admin, role: "admin" }).onConflictDoNothing().returning();
-      if (rows[0]) {
-        await log(tx, "member", admin, rows[0]);
-        summary.push(`admin ${admin}`);
-      }
-    } else {
-      console.warn("ADMIN_EMAIL is not set: no admin member seeded.");
-    }
-
     // November 2026, once
     const [marker] = await tx.select().from(schema.settings).where(eq(schema.settings.key, `seeded:${NOV}`));
     if (marker) {
@@ -117,23 +105,12 @@ async function main() {
       await log(tx, "expense", row.id, row);
     }
 
-    // Watchman + November salary (creates the Watchman salary expense, linked)
-    let [watchman] = await tx.select().from(schema.staff).where(isNull(schema.staff.deletedAt)).limit(1);
-    if (!watchman) {
-      [watchman] = await tx.insert(schema.staff).values({ name: "Watchman (add name)", role: "Watchman", monthlySalary: "6000.00" }).returning();
-      await log(tx, "staff", watchman.id, watchman);
-    }
-    const [salExp] = await tx
+    const [salary] = await tx
       .insert(schema.expenses)
-      .values({ month: NOV, date: NOV_DATE, category: "Watchman salary", amount: "6000.00", details: `Salary – ${watchman.name}` })
+      .values({ month: NOV, date: NOV_DATE, category: "Watchman salary", amount: "6000.00", details: "Watchman salary" })
       .returning();
-    await log(tx, "expense", salExp.id, salExp);
-    const [sal] = await tx
-      .insert(schema.salaryEntries)
-      .values({ staffId: watchman.id, month: NOV, type: "salary", amount: "6000.00", paidOn: NOV_DATE, expenseId: salExp.id })
-      .returning();
-    await log(tx, "salary_entry", sal.id, sal);
-    summary.push("Nov 2026 expenses (₹23,674) and watchman");
+    await log(tx, "expense", salary.id, salary);
+    summary.push("Nov 2026 expenses (₹23,674)");
 
     for (const [flatId, amount, paidOn] of NOV_PAYMENTS) {
       const [row] = await tx.insert(schema.payments).values({ flatId, billMonth: NOV, amount, paidOn, mode: "PhonePe" }).returning();
