@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { Building, type FlatRow } from "@/components/building";
+import { ArrowRight, Receipt, Wallet } from "lucide-react";
+import { CollectView, type FlatRow } from "@/components/building";
 import { PageHeader } from "@/components/page-header";
-import { Card, CopyButton, Progress } from "@/components/ui";
+import { Card, CopyButton } from "@/components/ui";
 import { loadAll, resolveMonth, summariseMonth } from "@/lib/data";
 import { formatPaise } from "@/lib/money";
 import { monthLabel } from "@/lib/months";
@@ -31,56 +32,53 @@ export default async function CollectionPage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      <PageHeader title="Collection" society={societyName} month={month} />
+      <PageHeader title="Collect" society={societyName} month={month} />
       <main className="mx-auto max-w-lg space-y-4 p-4">
         {!s.bill && (
-          <Card className="border-amber-300 bg-amber-50 text-sm">
-            No bill for {monthLabel(month)} yet.{" "}
-            <Link href={`/bill?m=${month}`} className="font-semibold text-amber-800 underline">
-              Enter meter readings
-            </Link>{" "}
-            to create it.
-          </Card>
-        )}
-        {s.bill?.status === "draft" && s.bill.lines.length > 0 && (
-          <p className="rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-600">Draft bill: amounts may still change until it is finalized.</p>
+          <Link href={`/bill?m=${month}`} className="flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm active:scale-[0.99]">
+            <Receipt size={20} className="shrink-0 text-amber-600" />
+            <span className="flex-1">
+              No bill for {monthLabel(month)} yet. <strong className="text-amber-800">Fill the month sheet</strong> to create it.
+            </span>
+            <ArrowRight size={18} className="text-amber-600" />
+          </Link>
         )}
 
-        <Building month={month} hasBill={!!s.bill} pricePerLitre={s.bill?.pricePerLitre ?? 0} society={societyName} upi={upiNumber} rows={rows} />
+        <CollectView
+          month={month}
+          hasBill={!!s.bill}
+          isDraft={s.bill?.status === "draft"}
+          pricePerLitre={s.bill?.pricePerLitre ?? 0}
+          society={societyName}
+          upi={upiNumber}
+          rows={rows}
+          collectedPaise={s.collectedPaise}
+          toCollectPaise={s.toCollectPaise}
+          paidCount={s.paidCount}
+        />
 
         <div className="grid grid-cols-2 gap-3 tabular">
-          <Card className="col-span-2 bg-stone-800 text-white">
-            <p className="text-sm text-stone-300">Balance in hand</p>
-            <p className="text-3xl font-bold">{formatPaise(all.balancePaise)}</p>
+          <Card className="col-span-2 flex items-center justify-between bg-zinc-900 text-white">
+            <div>
+              <p className="text-xs font-medium text-zinc-400">Balance in hand</p>
+              <p className="text-2xl font-bold tracking-tight">{formatPaise(all.balancePaise)}</p>
+            </div>
+            <Wallet size={28} className="text-amber-300" />
           </Card>
           <Card>
-            <p className="text-sm text-stone-500">Collected · {monthLabel(month)}</p>
-            <p className="text-xl font-bold text-emerald-700">{formatPaise(s.collectedPaise)}</p>
+            <p className="text-xs font-medium text-zinc-500">Spent · {monthLabel(month)}</p>
+            <p className="text-lg font-bold text-zinc-900">{formatPaise(s.spentPaise)}</p>
           </Card>
           <Card>
-            <p className="text-sm text-stone-500">Spent · {monthLabel(month)}</p>
-            <p className="text-xl font-bold text-red-700">{formatPaise(s.spentPaise)}</p>
-          </Card>
-          <Card className="col-span-2 space-y-2">
-            <div className="flex items-baseline justify-between">
-              <p className="text-sm text-stone-500">Flats paid</p>
-              <p className="text-xl font-bold">{s.paidCount}/12</p>
-            </div>
-            <Progress value={s.paidCount} max={12} />
-            <div className="flex items-baseline justify-between pt-1">
-              <p className="text-sm text-stone-500">Still to collect</p>
-              <p className="text-xl font-bold text-amber-700">{formatPaise(s.toCollectPaise)}</p>
-            </div>
+            <p className="text-xs font-medium text-zinc-500">Collected · {monthLabel(month)}</p>
+            <p className="text-lg font-bold text-emerald-700">{formatPaise(s.collectedPaise)}</p>
           </Card>
         </div>
 
         {s.bill && (
           <div className="grid grid-cols-2 gap-3">
-            <CopyButton label="💬 Copy reminder" text={reminderText(societyName, upiNumber, month, textRows)} />
-            <CopyButton
-              label="📄 Copy statement"
-              text={statementText(societyName, month, textRows, s.expenses, s.collectedPaise, all.balancePaise)}
-            />
+            <CopyButton label="Copy reminder" text={reminderText(societyName, upiNumber, month, textRows)} />
+            <CopyButton label="Copy statement" text={statementText(societyName, month, textRows, s.expenses, s.collectedPaise, all.balancePaise)} />
           </div>
         )}
       </main>
