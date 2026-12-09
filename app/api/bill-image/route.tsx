@@ -20,22 +20,28 @@ const fontsPromise = Promise.all([
 ]);
 
 const C = {
-  ink: "#1c1917",
-  muted: "#78716c",
-  line: "#e7e5e4",
-  paper: "#fffbf2",
-  amber: "#f59e0b",
-  amberSoft: "#fef3c7",
+  ink: "#18181b",
+  muted: "#71717a",
+  faint: "#a1a1aa",
+  line: "#e4e4e7",
+  paper: "#f4f4f5",
+  amber: "#fbbf24",
+  amberDeep: "#b45309",
   water: "#0369a1",
   waterSoft: "#e0f2fe",
   common: "#6d28d9",
   commonSoft: "#ede9fe",
   green: "#047857",
   greenSoft: "#d1fae5",
-  red: "#b91c1c",
+  rose: "#be123c",
+  roseSoft: "#ffe4e6",
+  amberSoft: "#fef3c7",
 };
 
 const WIDTH = 1080;
+const PAD = 56;
+const CARD_H = 182;
+const GAP = 20;
 
 export async function GET(req: Request) {
   if (!(await getViewer())) return new Response("Not authorised", { status: 401 });
@@ -44,137 +50,149 @@ export async function GET(req: Request) {
   const s = summariseMonth(all, month);
   const bill = s.bill;
   if (!bill) return new Response(`No bill for ${monthLabel(month)}`, { status: 404 });
-  const { societyName, upiNumber } = all.settings;
+  const { societyName, upiNumber, upiId } = all.settings;
 
   const byCat = new Map<string, number>();
   for (const e of s.expenses) byCat.set(e.category, (byCat.get(e.category) ?? 0) + toPaise(e.amount));
-  const waterLines = [...byCat].filter(([c]) => isWaterCategory(c));
-  const commonLines = [...byCat].filter(([c]) => !isWaterCategory(c));
-  const expenseRows = Math.max(waterLines.length, commonLines.length);
+  const expenseLines = [...byCat].sort((a, b) => Number(isWaterCategory(b[0])) - Number(isWaterCategory(a[0])) || b[1] - a[1]);
 
-  const ROW = 64;
-  const height = 300 + 210 + 70 + ROW * 12 + 80 + 110 + expenseRows * 44 + 210;
+  const pairs: (typeof s.rows)[] = [];
+  for (let i = 0; i < s.rows.length; i += 2) pairs.push(s.rows.slice(i, i + 2));
+
+  const HEADER = 400;
+  const RATES = 250;
+  const GRID = 80 + pairs.length * (CARD_H + GAP);
+  const EXPENSES = 140 + expenseLines.length * 56 + 70;
+  const FOOTER = 270;
+  const height = HEADER + RATES + GRID + EXPENSES + FOOTER;
 
   const [l400, l700, e400, e700] = await fontsPromise;
-
-  const cols = [
-    // widths add up to the table's inner width: 1080 − 2×56 margin − 2×2 border = 964
-    { key: "flat", label: "Flat", w: 96 },
-    { key: "litres", label: "Litres", w: 118 },
-    { key: "water", label: "Water", w: 140 },
-    { key: "common", label: "Common", w: 140 },
-    { key: "pending", label: "Pending", w: 120 },
-    { key: "amount", label: "Amount", w: 170 },
-    { key: "status", label: "Status", w: 180 },
-  ];
-  const cell = (w: number, align: "flex-start" | "flex-end" | "center" = "flex-end") => ({
-    width: w,
-    display: "flex",
-    justifyContent: align,
-    alignItems: "center",
-    paddingLeft: 12,
-    paddingRight: 12,
-  });
-  const money2 = (paise: number) => (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const cardW = (WIDTH - PAD * 2 - GAP) / 2;
+  const rupees2 = (n: number) => n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return new ImageResponse(
     (
       <div style={{ width: WIDTH, height, display: "flex", flexDirection: "column", background: C.paper, color: C.ink, fontFamily: "Noto Sans, Noto Sans Ext", fontSize: 28 }}>
         {/* Header */}
-        <div style={{ display: "flex", flexDirection: "column", background: C.ink, color: "white", padding: "48px 56px 40px", height: 300 }}>
-          <div style={{ display: "flex", fontSize: 28, letterSpacing: 4, color: C.amber, fontWeight: 700 }}>{societyName.toUpperCase()}</div>
-          <div style={{ display: "flex", fontSize: 64, fontWeight: 700, marginTop: 8 }}>{monthLabel(month, true)} maintenance</div>
-          <div style={{ display: "flex", marginTop: 20, alignItems: "center" }}>
-            <div style={{ display: "flex", background: bill.status === "final" ? C.amber : "#57534e", color: bill.status === "final" ? C.ink : "white", borderRadius: 999, padding: "6px 22px", fontSize: 26, fontWeight: 700 }}>
-              {bill.status === "final" ? "Final bill" : "Draft – may change"}
+        <div style={{ display: "flex", flexDirection: "column", background: C.ink, color: "white", padding: `52px ${PAD}px 0`, height: HEADER }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ display: "flex", fontSize: 28, letterSpacing: 5, color: C.amber, fontWeight: 700 }}>{societyName.toUpperCase()}</div>
+            <div
+              style={{
+                display: "flex",
+                borderRadius: 999,
+                padding: "6px 22px",
+                fontSize: 24,
+                fontWeight: 700,
+                background: bill.status === "final" ? "rgba(52,211,153,0.18)" : "rgba(251,191,36,0.18)",
+                color: bill.status === "final" ? "#6ee7b7" : C.amber,
+              }}
+            >
+              {bill.status === "final" ? "FINAL BILL" : "DRAFT · MAY CHANGE"}
             </div>
-            <div style={{ display: "flex", marginLeft: 24, fontSize: 28, color: "#d6d3d1" }}>
-              Total ₹{formatNumber(bill.totalRupees)} · {formatNumber(bill.totalLitres)} litres
+          </div>
+          <div style={{ display: "flex", fontSize: 44, marginTop: 18, color: "#d4d4d8" }}>{monthLabel(month, true)} maintenance</div>
+          <div style={{ display: "flex", fontSize: 112, fontWeight: 700, lineHeight: 1.1, letterSpacing: -2 }}>₹{formatNumber(bill.totalRupees)}</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 18 }}>
+            <div style={{ display: "flex", height: 14, borderRadius: 999, background: "rgba(255,255,255,0.14)", width: WIDTH - PAD * 2 }}>
+              <div style={{ display: "flex", height: 14, borderRadius: 999, background: "#34d399", width: ((WIDTH - PAD * 2) * s.paidCount) / 12 }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#a1a1aa", marginTop: 10 }}>
+              <span>
+                {s.paidCount} of 12 flats paid
+              </span>
+              <span>{formatNumber(bill.totalLitres)} litres used</span>
             </div>
           </div>
         </div>
 
-        {/* How it's calculated */}
-        <div style={{ display: "flex", padding: "36px 56px 0", height: 210 }}>
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, background: C.waterSoft, borderRadius: 24, padding: "24px 28px", marginRight: 12 }}>
-            <div style={{ display: "flex", color: C.water, fontWeight: 700, fontSize: 24 }}>WATER · BY METER</div>
-            <div style={{ display: "flex", fontSize: 30, marginTop: 8 }}>
-              {formatPaise(bill.waterPoolPaise)} ÷ {formatNumber(bill.totalLitres)} L
-            </div>
-            <div style={{ display: "flex", fontSize: 36, fontWeight: 700, marginTop: 4 }}>₹{bill.pricePerLitre.toFixed(4)} per litre</div>
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, background: C.commonSoft, borderRadius: 24, padding: "24px 28px", marginLeft: 12 }}>
-            <div style={{ display: "flex", color: C.common, fontWeight: 700, fontSize: 24 }}>COMMON · SHARED BY 12</div>
-            <div style={{ display: "flex", fontSize: 30, marginTop: 8 }}>{formatPaise(bill.commonPoolPaise)} ÷ 12 flats</div>
-            <div style={{ display: "flex", fontSize: 36, fontWeight: 700, marginTop: 4 }}>₹{bill.commonPerFlat.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} per flat</div>
-          </div>
-        </div>
-
-        {/* Table */}
-        <div style={{ display: "flex", flexDirection: "column", margin: "28px 56px 0", background: "white", borderRadius: 24, border: `2px solid ${C.line}`, overflow: "hidden" }}>
-          <div style={{ display: "flex", height: 70, background: "#f5f5f4", color: C.muted, fontSize: 24, fontWeight: 700 }}>
-            {cols.map((c) => (
-              <div key={c.key} style={cell(c.w, c.key === "flat" ? "flex-start" : c.key === "status" ? "center" : "flex-end")}>
-                {c.label}
+        {/* How it's split */}
+        <div style={{ display: "flex", padding: `40px ${PAD}px 0`, height: RATES }}>
+          {[
+            { title: "WATER · BY YOUR METER", fg: C.water, bg: C.waterSoft, big: `₹${bill.pricePerLitre.toFixed(4)}`, unit: "per litre", sub: `${formatPaise(bill.waterPoolPaise)} ÷ ${formatNumber(bill.totalLitres)} L` },
+            { title: "COMMON · SHARED BY 12", fg: C.common, bg: C.commonSoft, big: `₹${rupees2(bill.commonPerFlat)}`, unit: "per flat", sub: `${formatPaise(bill.commonPoolPaise)} ÷ 12 flats` },
+          ].map((b, k) => (
+            <div key={k} style={{ display: "flex", flexDirection: "column", flex: 1, background: b.bg, borderRadius: 28, padding: "26px 30px", marginLeft: k ? GAP / 2 : 0, marginRight: k ? 0 : GAP / 2 }}>
+              <div style={{ display: "flex", color: b.fg, fontWeight: 700, fontSize: 24, letterSpacing: 1 }}>{b.title}</div>
+              <div style={{ display: "flex", alignItems: "baseline", marginTop: 10 }}>
+                <span style={{ fontSize: 52, fontWeight: 700 }}>{b.big}</span>
+                <span style={{ fontSize: 28, color: C.muted, marginLeft: 10 }}>{b.unit}</span>
               </div>
-            ))}
+              <div style={{ display: "flex", fontSize: 28, color: C.muted, marginTop: 4 }}>{b.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Flats */}
+        <div style={{ display: "flex", flexDirection: "column", padding: `0 ${PAD}px`, height: GRID }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", height: 80, paddingBottom: 16 }}>
+            <span style={{ fontSize: 32, fontWeight: 700 }}>Amount per flat</span>
+            <span style={{ fontSize: 24, color: C.faint }}>water + common + previous pending</span>
           </div>
-          {s.rows.map((r, i) => {
-            const l = r.line!;
-            return (
-              <div key={r.flat.id} style={{ display: "flex", height: ROW, borderTop: `1px solid ${C.line}`, background: i % 2 ? "#fafaf9" : "white" }}>
-                <div style={{ ...cell(cols[0].w, "flex-start"), fontWeight: 700, fontSize: 30 }}>{r.flat.id}</div>
-                <div style={{ ...cell(cols[1].w), color: C.muted }}>{formatNumber(l.litres)}</div>
-                <div style={cell(cols[2].w)}>{money2(l.waterPaise)}</div>
-                <div style={cell(cols[3].w)}>{money2(l.commonPaise)}</div>
-                <div style={{ ...cell(cols[4].w), color: l.prevPendingPaise ? C.red : C.muted }}>{l.prevPendingPaise ? formatNumber(Math.round(l.prevPendingPaise / 100)) : "–"}</div>
-                <div style={{ ...cell(cols[5].w), background: C.amberSoft, fontWeight: 700, fontSize: 32 }}>₹{formatNumber(l.total)}</div>
-                <div style={cell(cols[6].w, "center")}>
-                  {r.status === "paid" ? (
-                    <div style={{ display: "flex", background: C.greenSoft, color: C.green, borderRadius: 999, padding: "2px 14px", fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}>
-                      Paid{r.lastPaidOn ? ` ${shortDate(r.lastPaidOn)}` : ""}
+          {pairs.map((pair, pi) => (
+            <div key={pi} style={{ display: "flex", marginBottom: GAP }}>
+              {pair.map((r, k) => {
+                const l = r.line!;
+                const paid = r.status === "paid";
+                const pill =
+                  r.status === "paid"
+                    ? { bg: C.greenSoft, fg: C.green, t: `Paid${r.lastPaidOn ? ` ${shortDate(r.lastPaidOn)}` : ""}` }
+                    : r.status === "part"
+                      ? { bg: C.amberSoft, fg: C.amberDeep, t: `${formatPaise(r.duePaise)} left` }
+                      : { bg: C.roseSoft, fg: C.rose, t: "Due" };
+                return (
+                  <div
+                    key={r.flat.id}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      width: cardW,
+                      height: CARD_H,
+                      marginLeft: k ? GAP : 0,
+                      background: "white",
+                      borderRadius: 26,
+                      border: `2px solid ${paid ? "#a7f3d0" : C.line}`,
+                      padding: "22px 28px",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ fontSize: 30, fontWeight: 700, color: C.muted }}>Flat {r.flat.id}</span>
+                      <span style={{ display: "flex", background: pill.bg, color: pill.fg, borderRadius: 999, padding: "4px 16px", fontSize: 24, fontWeight: 700 }}>{pill.t}</span>
                     </div>
-                  ) : r.status === "part" ? (
-                    <div style={{ display: "flex", color: C.red, fontSize: 22, fontWeight: 700 }}>{formatPaise(r.duePaise)} left</div>
-                  ) : (
-                    <div style={{ display: "flex", color: C.muted, fontSize: 22 }}>Due</div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          <div style={{ display: "flex", height: 80, borderTop: `2px solid ${C.ink}`, background: C.amberSoft, fontWeight: 700, fontSize: 32, alignItems: "center" }}>
-            <div style={{ ...cell(cols[0].w + cols[1].w + cols[2].w + cols[3].w + cols[4].w, "flex-start") }}>Total maintenance</div>
-            <div style={{ ...cell(cols[5].w), fontSize: 36 }}>₹{formatNumber(bill.totalRupees)}</div>
-            <div style={{ ...cell(cols[6].w, "center"), fontSize: 22, color: C.green }}>
-              {s.paidCount}/12 paid
-            </div>
-          </div>
-        </div>
-
-        {/* Expenses */}
-        <div style={{ display: "flex", flexDirection: "column", margin: "28px 56px 0" }}>
-          <div style={{ display: "flex", fontWeight: 700, fontSize: 30, marginBottom: 12 }}>Expenses this month · {formatPaise(s.spentPaise)}</div>
-          <div style={{ display: "flex" }}>
-            {[waterLines, commonLines].map((lines, k) => (
-              <div key={k} style={{ display: "flex", flexDirection: "column", flex: 1, marginRight: k === 0 ? 24 : 0, marginLeft: k === 1 ? 24 : 0 }}>
-                {lines.map(([c, v]) => (
-                  <div key={c} style={{ display: "flex", justifyContent: "space-between", height: 44, alignItems: "center", borderBottom: `1px solid ${C.line}` }}>
-                    <div style={{ display: "flex", color: k === 0 ? C.water : C.common }}>{categoryLabel(c)}</div>
-                    <div style={{ display: "flex", fontWeight: 700 }}>{formatPaise(v)}</div>
+                    <div style={{ display: "flex", fontSize: 60, fontWeight: 700, letterSpacing: -1, lineHeight: 1.15, marginTop: 4 }}>₹{formatNumber(l.total)}</div>
+                    <div style={{ display: "flex", fontSize: 28, color: C.muted }}>
+                      {formatNumber(l.litres)} L{l.prevPendingPaise > 0 ? ` · incl. ${formatPaise(l.prevPendingPaise)} pending` : ""}
+                    </div>
                   </div>
-                ))}
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* Expenses, receipt style */}
+        <div style={{ display: "flex", flexDirection: "column", margin: `20px ${PAD}px 0`, background: "white", borderRadius: 28, padding: "30px 34px", height: EXPENSES - 40 }}>
+          <div style={{ display: "flex", fontSize: 32, fontWeight: 700, marginBottom: 14 }}>Expenses this month</div>
+          {expenseLines.map(([c, v]) => (
+            <div key={c} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 56, borderBottom: `2px dashed ${C.line}` }}>
+              <div style={{ display: "flex", alignItems: "center" }}>
+                <div style={{ display: "flex", width: 14, height: 14, borderRadius: 99, background: isWaterCategory(c) ? C.water : C.common, marginRight: 14 }} />
+                <span style={{ fontSize: 30 }}>{categoryLabel(c)}</span>
               </div>
-            ))}
+              <span style={{ fontSize: 30, fontWeight: 700 }}>{formatPaise(v)}</span>
+            </div>
+          ))}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: 70, fontSize: 34, fontWeight: 700 }}>
+            <span>Total</span>
+            <span>{formatPaise(s.spentPaise)}</span>
           </div>
         </div>
 
-        {/* Footer */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", margin: "auto 56px 48px", background: C.ink, color: "white", borderRadius: 24, padding: "28px 32px" }}>
-          <div style={{ display: "flex", fontSize: 34 }}>
-            Pay to PhonePe / GPay&nbsp;<span style={{ color: C.amber, fontWeight: 700 }}>{upiNumber}</span>
-          </div>
-          <div style={{ display: "flex", fontSize: 26, color: "#d6d3d1", marginTop: 6 }}>and share the confirmation in the group. Thank you!</div>
+        {/* Pay */}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", margin: `auto ${PAD}px 52px`, background: C.amber, color: C.ink, borderRadius: 28, padding: "30px 32px" }}>
+          <div style={{ display: "flex", fontSize: 28, fontWeight: 700, letterSpacing: 2 }}>PAY BY PHONEPE / GPAY</div>
+          <div style={{ display: "flex", fontSize: 64, fontWeight: 700, letterSpacing: 2, marginTop: 2 }}>{upiNumber.replace(/(\d{5})(\d{5})/, "$1 $2")}</div>
+          <div style={{ display: "flex", fontSize: 26, marginTop: 2 }}>{upiId ? `UPI ID ${upiId} · ` : ""}share the screenshot in the group. Thank you!</div>
         </div>
       </div>
     ),
