@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, Droplets, Gauge, Lock, Receipt, Save, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Droplets, Gauge, Lock, Receipt, Save, Users } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { finalizeBill, saveMonthSheet } from "@/app/actions";
@@ -128,12 +128,12 @@ export function MonthSheet({
         ))}
       </div>
 
-      {/* Live strip */}
-      <div className="grid grid-cols-3 divide-x divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white py-2.5 text-center">
+      {/* Live strip (the Review step has its own summary) */}
+      {step < 2 && <div className="grid grid-cols-3 divide-x divide-zinc-100 rounded-2xl border border-zinc-200/80 bg-white py-2.5 text-center">
         <LiveStat label="Per litre" value={bill.pricePerLitre} format={fmtRate} />
         <LiveStat label="Common / flat" value={bill.commonPerFlat} format={fmtCommon} />
         <LiveStat label="Total" value={bill.totalRupees} format={fmtRupees} strong />
-      </div>
+      </div>}
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         <motion.div
@@ -165,8 +165,8 @@ export function MonthSheet({
         </motion.div>
       </AnimatePresence>
 
-      {/* Action bar */}
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 space-y-2">
+      {/* Action bar: on Review it only appears when there is something to save */}
+      {(step < 2 || dirty || !hasBill || save.result) && <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 space-y-2">
         <ResultNote result={save.result} />
         <div className="flex gap-2 rounded-[22px] border border-zinc-200/80 bg-white/90 p-2 shadow-[0_8px_30px_rgba(24,24,27,0.10)] backdrop-blur-xl">
           {step > 0 && (
@@ -192,7 +192,7 @@ export function MonthSheet({
             )
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -435,27 +435,14 @@ function ReviewStep({
   billText: string | null;
   fin: ReturnType<typeof useAction>;
 }) {
-  const [openFlat, setOpenFlat] = useState<string | null>(null);
   return (
     <>
-      <section className="relative overflow-hidden rounded-3xl bg-zinc-900 p-5 text-white">
-        <div className="absolute -right-10 -top-10 size-40 rounded-full bg-amber-400/20 blur-2xl" />
-        <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">To collect · {monthLabel(month)}</p>
-        <AnimatedNumber value={bill.totalRupees} format={fmtRupees} className="mt-1 block text-4xl font-bold tracking-tight" />
-        <div className="mt-4 grid grid-cols-3 gap-2 text-xs tabular">
-          <Mini label="Water" value={formatPaise(bill.waterPoolPaise)} />
-          <Mini label="Common" value={formatPaise(bill.commonPoolPaise)} />
-          <Mini label="Carried dues" value={formatPaise(carried)} />
-        </div>
-        {bill.totalRupees * 100 !== bill.exactTotalPaise && (
-          <p className="mt-3 text-[11px] text-zinc-400">Exact {formatPaise(bill.exactTotalPaise)}; each flat is rounded to the rupee.</p>
-        )}
-      </section>
+      <BillSummary month={month} bill={bill} carried={carried} />
 
       {bill.warnings.length > 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[15px] text-amber-900">
           <p className="mb-1 flex items-center gap-1.5 font-semibold">
-            <AlertTriangle size={16} /> Check before sending
+            <AlertTriangle size={17} /> Check before sending
           </p>
           <ul className="list-disc space-y-0.5 pl-5">
             {bill.warnings.map((w) => (
@@ -465,75 +452,76 @@ function ReviewStep({
         </div>
       )}
 
-      <section className="overflow-hidden rounded-2xl border border-zinc-200/80 bg-white">
-        <h3 className="px-4 pb-2 pt-3 text-sm font-semibold text-zinc-500">Per flat · tap for details</h3>
-        <ul className="divide-y divide-zinc-100">
-          {bill.lines.map((l) => (
-            <li key={l.flatId}>
-              <button type="button" className="flex min-h-12 w-full items-center gap-3 px-4 text-left active:bg-zinc-50" onClick={() => setOpenFlat((o) => (o === l.flatId ? null : l.flatId))} aria-expanded={openFlat === l.flatId}>
-                <span className="w-9 font-bold">{l.flatId}</span>
-                <span className="flex-1 text-xs tabular text-zinc-500">
-                  {formatNumber(l.litres)} L{l.prevPendingPaise > 0 && <span className="ml-1.5 rounded bg-rose-50 px-1 font-medium text-rose-700">+dues</span>}
-                </span>
-                <span className="font-bold tabular">₹{formatNumber(l.total)}</span>
-                <ChevronDown size={16} className={`text-zinc-300 transition ${openFlat === l.flatId ? "rotate-180" : ""}`} />
-              </button>
-              <AnimatePresence initial={false}>
-                {openFlat === l.flatId && (
-                  <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} className="overflow-hidden">
-                    <div className="space-y-1 bg-zinc-50 px-4 py-3 text-sm tabular">
-                      <Line k={`Water · ${formatNumber(l.litres)} L${l.from !== null ? ` (${l.from} → ${l.to})` : ""}`} v={formatPaise(l.waterPaise)} />
-                      <Line k="Common" v={formatPaise(l.commonPaise)} />
-                      <Line k={`Previous pending${l.prevPendingOverridden ? " (edited)" : ""}`} v={formatPaise(l.prevPendingPaise)} />
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <FlatAmounts lines={bill.lines} />
 
       {hasBill ? (
-        <section className="space-y-3 rounded-2xl border border-zinc-200/80 bg-white p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold">Share &amp; finalize</h3>
-            <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">Draft · editable</span>
-          </div>
-          {dirty && <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">Save the draft first. Sharing and finalizing use the saved numbers.</p>}
-          <BillShare month={month} society={society} billText={billText} disabled={dirty} />
-          <div className="pt-1">
-            <SlideToConfirm
-              label={`Slide to finalize ₹${formatNumber(bill.totalRupees)}`}
-              disabled={dirty || fin.pending}
-              icon={<Lock size={18} />}
-              onConfirm={() => fin.run(() => finalizeBill(month))}
-            />
-            <p className="mt-2 text-xs text-zinc-500">Finalizing freezes every flat&apos;s amount. You can reopen it later; it&apos;s recorded in history.</p>
+        <section className="space-y-4 rounded-3xl border border-zinc-200/80 bg-white p-4">
+          {dirty ? (
+            <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-[15px] text-amber-900">You have changes. Tap <strong>Save draft</strong> below before sharing.</p>
+          ) : (
+            <BillShare month={month} society={society} billText={billText} />
+          )}
+          <div className="border-t border-zinc-100 pt-4">
+            <SlideToConfirm label="Slide to finalize" disabled={dirty || fin.pending} icon={<Lock size={18} />} onConfirm={() => fin.run(() => finalizeBill(month))} />
+            <p className="mt-2 text-sm text-zinc-500">Do this after sharing. It locks every flat&apos;s amount; you can reopen it later.</p>
           </div>
           <ResultNote result={fin.result} />
         </section>
       ) : (
-        <p className="rounded-2xl border border-dashed border-zinc-300 p-4 text-center text-sm text-zinc-500">Save the draft to share the bill and finalize it.</p>
+        <p className="rounded-2xl border border-dashed border-zinc-300 p-4 text-center text-[15px] text-zinc-500">Tap <strong>Save draft</strong> below, then you can share it.</p>
       )}
     </>
   );
 }
 
-function Mini({ label, value }: { label: string; value: string }) {
+/** Light summary card: the total, and where it comes from. Used by the draft and finalized views. */
+export function BillSummary({ month, bill, carried }: { month: string; bill: ReturnType<typeof computeBill>; carried: number }) {
   return (
-    <div className="rounded-xl bg-white/10 px-2.5 py-2">
-      <p className="text-[10px] uppercase tracking-wide text-zinc-400">{label}</p>
-      <p className="font-semibold">{value}</p>
+    <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 tabular">
+      <p className="text-sm font-medium text-zinc-500">Total to collect · {monthLabel(month)}</p>
+      <AnimatedNumber value={bill.totalRupees} format={fmtRupees} className="mt-0.5 block text-[2.75rem] font-bold leading-tight tracking-tight text-zinc-900" />
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <Chip tone="bg-sky-50 text-sky-900" label="Water" value={formatPaise(bill.waterPoolPaise)} sub={`₹${bill.pricePerLitre.toFixed(4)}/L`} />
+        <Chip tone="bg-violet-50 text-violet-900" label="Common" value={formatPaise(bill.commonPoolPaise)} sub={`${fmtCommon(bill.commonPerFlat)}/flat`} />
+        <Chip tone="bg-rose-50 text-rose-900" label="Old dues" value={formatPaise(carried)} sub="carried in" />
+      </div>
+      {bill.totalRupees * 100 !== bill.exactTotalPaise && <p className="mt-3 text-sm text-zinc-500">Each flat is rounded to the rupee (exact total {formatPaise(bill.exactTotalPaise)}).</p>}
+    </section>
+  );
+}
+
+function Chip({ tone, label, value, sub }: { tone: string; label: string; value: string; sub: string }) {
+  return (
+    <div className={`rounded-2xl px-3 py-2.5 ${tone}`}>
+      <p className="text-xs font-semibold opacity-70">{label}</p>
+      <p className="text-base font-bold">{value}</p>
+      <p className="text-xs opacity-70">{sub}</p>
     </div>
   );
 }
 
-function Line({ k, v }: { k: string; v: string }) {
+/** Every flat with its amount in large type and the breakdown in plain words. */
+export function FlatAmounts({ lines }: { lines: BillLine[] }) {
   return (
-    <p className="flex justify-between gap-3">
-      <span className="text-zinc-500">{k}</span>
-      <span>{v}</span>
-    </p>
+    <section className="overflow-hidden rounded-3xl border border-zinc-200/80 bg-white">
+      <h3 className="px-4 pb-1 pt-4 text-base font-semibold">Amount per flat</h3>
+      <ul className="divide-y divide-zinc-100">
+        {lines.map((l) => (
+          <li key={l.flatId} className="flex items-center gap-3 px-4 py-3 tabular">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-base font-bold">{l.flatId}</span>
+            <span className="min-w-0 flex-1 text-sm text-zinc-500">
+              <span className="block text-zinc-700">
+                {formatNumber(l.litres)} L{l.from !== null ? ` (${l.from} → ${l.to})` : ""}
+              </span>
+              <span className="block">
+                {formatPaise(l.waterPaise)} + {formatPaise(l.commonPaise)}
+                {l.prevPendingPaise > 0 && <span className="font-medium text-rose-600"> + {formatPaise(l.prevPendingPaise)} dues</span>}
+              </span>
+            </span>
+            <span className="text-xl font-bold text-zinc-900">₹{formatNumber(l.total)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

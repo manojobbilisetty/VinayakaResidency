@@ -43,16 +43,22 @@ export function BillShare({ month, society, billText, disabled }: { month: strin
     }
   };
 
+  const link = "inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-zinc-600 active:bg-zinc-100";
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={`${btn.whatsapp} col-span-2`} disabled={disabled || busy} onClick={share}>
-          <Share2 size={18} /> {busy ? "Making image…" : "Share bill image on WhatsApp"}
-        </button>
-        <a href={disabled ? undefined : url} target="_blank" rel="noopener" className={`${btn.secondary} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
-          <Eye size={18} /> Preview
+    <div className="space-y-1.5">
+      <button type="button" className={`${btn.whatsapp} min-h-14 w-full text-[17px]`} disabled={disabled || busy} onClick={share}>
+        <Share2 size={20} /> {busy ? "Making image…" : "Share on WhatsApp"}
+      </button>
+      <div className="flex items-center justify-center gap-1">
+        <a href={disabled ? undefined : url} target="_blank" rel="noopener" className={`${link} ${disabled ? "pointer-events-none opacity-50" : ""}`}>
+          <Eye size={16} /> Preview image
         </a>
-        {billText && <CopyButton label="Copy text" text={billText} />}
+        {billText && (
+          <>
+            <span className="text-zinc-300">·</span>
+            <CopyButton label="Copy as text" text={billText} className={link} />
+          </>
+        )}
       </div>
       {error && <p className="text-sm text-rose-700">{error}</p>}
     </div>
