@@ -14,7 +14,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   return (
     <>
       <PageHeader title="Spend" society={all.settings.societyName} month={month} />
-      <main className="mx-auto max-w-lg space-y-4 p-4">
+      <main className="mx-auto max-w-lg space-y-4 p-4 pb-24">
         <Expenses month={month} items={items} frozen={frozen} />
       </main>
     </>
