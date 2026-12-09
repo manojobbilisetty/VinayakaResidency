@@ -11,7 +11,7 @@ Backups live in three places:
 **Golden rule: restore into a *new* database first, check it, and only then point the app at it.**
 Never pipe a dump straight into the live database.
 
-You need `psql` and `gunzip` on your computer (macOS: `brew install postgresql@17`).
+You need `psql` and `gunzip` on your computer (macOS: `brew install postgresql@18`).
 
 ---
 
