@@ -1,11 +1,12 @@
 # Vinayaka Residency – Maintenance
 
-A small, mobile-first web app for the apartment committee: monthly maintenance bills (water split by
-meter, common costs ÷ 12), payments, expenses, the watchman's salary, a year view, WhatsApp texts,
-Excel/JSON exports and a read-only link for residents.
+A small, mobile-first web app for the apartment committee. Each month you fill one sheet (meter
+readings + expenses, like the old Excel), the app works out every flat's maintenance, and you share
+a bill image in the WhatsApp group. It also tracks payments, a year view, Excel/JSON exports and a
+read-only link for residents.
 
 **Stack:** Next.js 16 (App Router) + TypeScript · Neon Postgres · Drizzle ORM · Tailwind CSS ·
-Auth.js (Google) · SheetJS · Vercel Hobby. Everything runs on free tiers.
+Auth.js (one username + password) · SheetJS · Vercel Hobby. Everything runs on free tiers.
 
 ## How data is kept safe
 
@@ -40,7 +41,7 @@ npm run typecheck
 
 # Setup (step by step)
 
-You need a GitHub account, a Vercel account (Hobby) and a Google account. On your computer: Node.js 20+,
+You need a GitHub account and a Vercel account (Hobby). On your computer: Node.js 20+,
 git, and `psql` (macOS: `brew install postgresql@17`).
 
 ## 1. Put the code on GitHub
@@ -60,19 +61,18 @@ git push -u origin main
    **Singapore (ap-southeast-1)** (closest to India) → connect it to the project for all environments.
    This adds `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct) to the project's env vars.
 
-## 3. Set up Google sign-in
+## 3. Choose the login
 
-1. Go to [console.cloud.google.com](https://console.cloud.google.com) → create a project
-   (e.g. "Vinayaka Maintenance").
-2. **APIs & Services → OAuth consent screen**: User type **External**; app name; your email as support
-   and developer contact. Scopes: just the defaults (email, profile). Then **Publish app** (basic scopes
-   need no review). If you leave it in "Testing", add every committee member under **Test users**.
-3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → **Web application**.
-   - Authorised JavaScript origins: `https://<your-app>.vercel.app`
-   - Authorised redirect URIs:
-     - `https://<your-app>.vercel.app/api/auth/callback/google`
-     - `http://localhost:3000/api/auth/callback/google` (for local testing)
-4. Copy the **Client ID** and **Client secret**.
+There is one shared login for the committee. Pick a username (e.g. `committee`) and a strong password
+(at least 10 characters), then make the password hash:
+
+```bash
+npm install
+npm run hash-password
+```
+
+It prints a line starting with `scrypt:`. That is your `APP_PASSWORD_HASH`. The password itself is
+never stored anywhere. To change the password later, run the command again and replace the env var.
 
 ## 4. Set the environment variables
 
@@ -82,12 +82,11 @@ Vercel → project → **Settings → Environment Variables** (Production, and P
 |---|---|
 | `DATABASE_URL` | already added by the Neon integration |
 | `AUTH_SECRET` | a random secret: `openssl rand -base64 33` |
-| `AUTH_GOOGLE_ID` | Google Client ID |
-| `AUTH_GOOGLE_SECRET` | Google Client secret |
-| `ADMIN_EMAIL` | your Google email: always an admin, can add other members |
+| `APP_USERNAME` | the login name, e.g. `committee` |
+| `APP_PASSWORD_HASH` | the `scrypt:…` line from `npm run hash-password` |
 | `RESIDENT_TOKEN` | a long random string for the residents' link, e.g. `openssl rand -base64 24 \| tr '+/' '-_' \| tr -d '='` |
 
-`RESIDENT_TOKEN` is only the starting value: an admin can rotate the link later in Settings.
+`RESIDENT_TOKEN` is only the starting value: you can make a new link later in More → Settings.
 
 ## 5. Run the migrations and the seed
 
@@ -104,24 +103,24 @@ Then (the URL is in `.env.production.local` as `DATABASE_URL_UNPOOLED`):
 
 ```bash
 export DATABASE_URL='postgresql://neondb_owner:...@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
-export ADMIN_EMAIL='you@gmail.com'
 export RESIDENT_TOKEN='the same value you set in Vercel'
 npm run db:migrate
 npm run db:seed
 ```
 
 The seed is safe to run again: it never updates or deletes anything, and loads November 2026 (readings,
-expenses, the two payments, the watchman) only once. Afterwards, fill in the watchman's name on the
-Staff screen and adjust the November expense dates on the Expenses screen if you like (seeded as 30 Nov).
+expenses, the two payments) only once. The November expenses are dated 30 Nov; change them on the
+Spend screen if you like.
 
 Delete `.env.production.local` when you're done (`rm .env.production.local`); it holds secrets.
 
 ## 6. Deploy
 
 Vercel → **Deployments → Redeploy** (or push a commit). Open `https://<your-app>.vercel.app`, sign in
-with the `ADMIN_EMAIL` account, and check that November shows ₹23,675 on the Bill tab.
+with your username and password, and check that November shows ₹23,675 on the Bill tab.
 
-Add the other committee members in **More → Settings**. Share the resident link from the same screen.
+Share the login with other committee members only if you want them to edit. The read-only resident
+link is in **More → Settings**.
 
 ## 7. Nightly backups to GitHub
 
@@ -164,9 +163,12 @@ version automatically, checks the dump is complete, and keeps the newest 90 file
 
 # Day-to-day
 
-- **New month:** Bill tab → ‹ › to the month → *Enter meter readings* ("From" fills from last month).
-  Add the month's expenses (Spend tab). Pay the watchman from the Staff tab (this adds the
-  "Watchman salary" expense to that month). Check warnings → *Finalize bill* → *Copy bill for WhatsApp*.
+- **New month:** Bill tab → ‹ › to the month → fill the sheet: meter "To" readings ("From" fills
+  from last month) and the expenses (Manjeera, tankers, watchman salary, power bill, dust collection,
+  other). The maintenance table updates as you type → **Save** → **Share bill image** (on a phone this
+  opens the share menu; pick WhatsApp) → **Finalize bill** when you're happy.
+- **Other expenses** (repairs, plumbing, a second tanker…): add them on the Spend tab; they show on the
+  sheet automatically.
 - **Payments:** Collect tab → tap the flat's window → *Add payment* (amount is pre-filled with what's left).
   Part payments are fine; add as many as needed.
 - **An expense paid in December for November:** set "For bill month" to November.
@@ -184,7 +186,7 @@ npm run dev                     # http://localhost:3000
 ```
 
 With a `localhost` `DATABASE_URL` the app uses the plain `pg` driver (the Neon driver only talks to Neon).
-To use the app locally without Google, set `DEV_AUTH_EMAIL` in `.env.local`; it is ignored in production
+To skip the login form locally, set `DEV_AUTH_USER` in `.env.local`; it is ignored in production
 builds.
 
 **Changing the schema:** edit `db/schema.ts` → `npm run db:generate` → review the new SQL in `drizzle/`
