@@ -23,7 +23,7 @@ export async function GET() {
   const body = JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      exportedBy: viewer.email,
+      exportedBy: viewer.user,
       tables: { flats, meter_readings: meterReadings, expenses, bills, payments, staff, salary_entries: salaryEntries, settings, members, audit_log: auditLog },
     },
     null,

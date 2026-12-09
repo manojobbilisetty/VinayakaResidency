@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb, schema, type Tx } from "@/db";
-import { requireAdmin, requireEditor, type Viewer } from "./session";
+import { requireViewer, type Viewer } from "./session";
 
 export type AuditAction = "create" | "update" | "delete" | "restore" | "finalize" | "reopen";
 
@@ -15,7 +15,7 @@ export async function audit(
   after: unknown,
 ) {
   await tx.insert(schema.auditLog).values({
-    userEmail: viewer.email,
+    userEmail: viewer.user,
     action,
     entity,
     entityId: String(entityId),
@@ -24,14 +24,8 @@ export async function audit(
   });
 }
 
-/**
- * Run a change: check the role first, then do the work and its audit rows
- * in one transaction (all or nothing).
- */
-export async function mutate<T>(
-  fn: (tx: Tx, viewer: Viewer) => Promise<T>,
-  opts: { admin?: boolean } = {},
-): Promise<T> {
-  const viewer = opts.admin ? await requireAdmin() : await requireEditor();
+/** Check the session, then do the work and its audit rows in one transaction. */
+export async function mutate<T>(fn: (tx: Tx, viewer: Viewer) => Promise<T>): Promise<T> {
+  const viewer = await requireViewer();
   return getDb().transaction((tx) => fn(tx, viewer));
 }
