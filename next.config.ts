@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Every screen shows live, per-user data, so we keep the classic
+  // "dynamic by default" model instead of Cache Components.
   turbopack: {
     rules: {
       "*.css": {
