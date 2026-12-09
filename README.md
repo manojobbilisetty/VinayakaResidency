@@ -106,6 +106,7 @@ Then (the URL is in `.env.production.local` as `DATABASE_URL_UNPOOLED`):
 export DATABASE_URL='postgresql://neondb_owner:...@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
 export RESIDENT_TOKEN='the same value you set in Vercel'
 export UPI_NUMBER='your 10-digit PhonePe / GPay number'
+export SEED_PAYMENTS=0                # leave every November flat unpaid (skip the 2 sample payments)
 npm run db:migrate
 npm run db:seed
 ```

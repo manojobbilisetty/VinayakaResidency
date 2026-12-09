@@ -113,11 +113,14 @@ async function main() {
     await log(tx, "expense", salary.id, salary);
     summary.push("Nov 2026 expenses (₹23,674)");
 
-    for (const [flatId, amount, paidOn] of NOV_PAYMENTS) {
-      const [row] = await tx.insert(schema.payments).values({ flatId, billMonth: NOV, amount, paidOn, mode: "PhonePe" }).returning();
-      await log(tx, "payment", row.id, row);
-    }
-    summary.push("Nov 2026 payments (202, 501)");
+    // Sample payments are for trying the app out; SEED_PAYMENTS=0 leaves every flat unpaid.
+    if (process.env.SEED_PAYMENTS !== "0") {
+      for (const [flatId, amount, paidOn] of NOV_PAYMENTS) {
+        const [row] = await tx.insert(schema.payments).values({ flatId, billMonth: NOV, amount, paidOn, mode: "PhonePe" }).returning();
+        await log(tx, "payment", row.id, row);
+      }
+      summary.push("Nov 2026 payments (202, 501)");
+    } else summary.push("Nov 2026 payments skipped (SEED_PAYMENTS=0)");
 
     const [m] = await tx.insert(schema.settings).values({ key: `seeded:${NOV}`, value: new Date().toISOString() }).returning();
     await log(tx, "setting", m.key, m);
