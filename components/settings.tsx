@@ -4,8 +4,8 @@ import { useState } from "react";
 import { rotateResidentToken, saveSettings } from "@/app/actions";
 import { btn, Card, CopyButton, Field, input, ResultNote, useAction } from "./ui";
 
-export function SettingsForm({ societyName, upiNumber, openingBalance }: { societyName: string; upiNumber: string; openingBalance: string }) {
-  const [v, setV] = useState({ societyName, upiNumber, openingBalance: openingBalance.replace(/\.00$/, "") });
+export function SettingsForm({ societyName, upiNumber, upiId, openingBalance }: { societyName: string; upiNumber: string; upiId: string; openingBalance: string }) {
+  const [v, setV] = useState({ societyName, upiNumber, upiId, openingBalance: openingBalance.replace(/\.00$/, "") });
   const a = useAction();
   return (
     <Card>
@@ -22,6 +22,9 @@ export function SettingsForm({ societyName, upiNumber, openingBalance }: { socie
         </Field>
         <Field label="UPI / PhonePe number" hint="Shown in WhatsApp messages">
           <input className={`${input} tabular`} inputMode="tel" value={v.upiNumber} onChange={(e) => setV({ ...v, upiNumber: e.target.value })} required />
+        </Field>
+        <Field label="UPI ID (optional)" hint="Like 9848012345@ybl. Adds a “Pay via UPI” button with the amount filled in on the resident page.">
+          <input className={input} autoCapitalize="none" autoCorrect="off" value={v.upiId} onChange={(e) => setV({ ...v, upiId: e.target.value })} placeholder="name@bank" />
         </Field>
         <Field label="Opening balance ₹" hint="Cash in hand before the first month in this app">
           <input className={`${input} tabular`} inputMode="decimal" value={v.openingBalance} onChange={(e) => setV({ ...v, openingBalance: e.target.value })} />
@@ -40,9 +43,9 @@ export function ResidentLink({ url }: { url: string | null }) {
   return (
     <Card className="space-y-3">
       <h2 className="font-semibold">Resident link (read-only)</h2>
-      <p className="text-sm text-stone-600">Share in the WhatsApp group. Shows amounts and paid status only: no names or phone numbers.</p>
+      <p className="text-sm text-zinc-600">Share in the WhatsApp group. Shows amounts and paid status only: no names or phone numbers.</p>
       {url ? (
-        <p className="break-all rounded-xl bg-stone-50 px-3 py-2 font-mono text-xs">{url}</p>
+        <p className="break-all rounded-xl bg-zinc-50 px-3 py-2 font-mono text-xs">{url}</p>
       ) : (
         <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">No link yet. Set RESIDENT_TOKEN or create one below.</p>
       )}

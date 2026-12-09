@@ -120,7 +120,8 @@ Vercel → **Deployments → Redeploy** (or push a commit). Open `https://<your-
 with your username and password, and check that November shows ₹23,675 on the Bill tab.
 
 Share the login with other committee members only if you want them to edit. The read-only resident
-link is in **More → Settings**.
+link is in **More → Settings**. On the same screen you can add your **UPI ID** (like
+`9848012345@ybl`): residents then get a "Pay via UPI" button with their amount filled in.
 
 ## 7. Nightly backups to GitHub
 

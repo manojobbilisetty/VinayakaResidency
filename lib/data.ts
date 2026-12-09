@@ -10,6 +10,8 @@ import { currentMonthIST, isMonth, monthLabel, prevMonth } from "./months";
 export interface AppSettings {
   societyName: string;
   upiNumber: string;
+  /** Optional UPI ID (name@bank) — enables the "Pay via UPI" button for residents. */
+  upiId: string;
   openingBalance: string;
   residentToken: string;
 }
@@ -20,6 +22,7 @@ export async function getSettings(): Promise<AppSettings> {
   return {
     societyName: m.get("society_name") || DEFAULT_SOCIETY_NAME,
     upiNumber: m.get("upi_number") || DEFAULT_UPI,
+    upiId: m.get("upi_id") || "",
     openingBalance: m.get("opening_balance") || "0",
     residentToken: m.get("resident_token") || process.env.RESIDENT_TOKEN || "",
   };

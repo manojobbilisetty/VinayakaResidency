@@ -391,6 +391,7 @@ export async function updateFlat(flatId: string, input: { residentName?: string;
 async function putSetting(tx: Tx, v: Viewer, key: string, value: string) {
   const [before] = await tx.select().from(schema.settings).where(eq(schema.settings.key, key));
   if (before && before.value === value && !before.deletedAt) return;
+  if (!before && value === "") return; // nothing to record for an optional setting left empty
   const [after] = await tx
     .insert(schema.settings)
     .values({ key, value })
@@ -399,16 +400,19 @@ async function putSetting(tx: Tx, v: Viewer, key: string, value: string) {
   await audit(tx, v, before ? "update" : "create", "setting", key, before ?? null, after);
 }
 
-export async function saveSettings(input: { societyName: string; upiNumber: string; openingBalance: string }): Promise<ActionResult> {
+export async function saveSettings(input: { societyName: string; upiNumber: string; upiId?: string; openingBalance: string }): Promise<ActionResult> {
   return run(async () => {
     const societyName = clean(input.societyName);
     assert(societyName, "Enter the society name");
     const upi = (clean(input.upiNumber) ?? "").replace(/[\s-]/g, "");
     assert(/^\d{10}$/.test(upi), "UPI / PhonePe number should be 10 digits");
+    const upiId = (clean(input.upiId) ?? "").replace(/\s/g, "").toLowerCase();
+    assert(upiId === "" || /^[a-z0-9._-]{2,}@[a-z0-9]{2,}$/.test(upiId), "UPI ID looks like name@bank (e.g. 9848012345@ybl)");
     const openingBalance = normaliseAmount(input.openingBalance || "0", { allowZero: true });
     await mutate(async (tx, v) => {
       await putSetting(tx, v, "society_name", societyName);
       await putSetting(tx, v, "upi_number", upi);
+      await putSetting(tx, v, "upi_id", upiId);
       await putSetting(tx, v, "opening_balance", openingBalance);
     });
     return "Settings saved";
