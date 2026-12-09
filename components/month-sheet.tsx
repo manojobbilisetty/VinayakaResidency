@@ -112,6 +112,8 @@ export function MonthSheet({
 
   const filled = readings.filter((r) => r.to.trim() !== "").length;
   const carried = bill.lines.reduce((s, l) => s + l.prevPendingPaise, 0);
+  // A step gets a tick only when it is actually filled in, not just visited.
+  const done = [filled === 12, bill.waterPoolPaise > 0 && bill.commonPoolPaise > 0, false];
 
   return (
     <div className="space-y-4">
@@ -120,8 +122,8 @@ export function MonthSheet({
         {STEPS.map(({ label, Icon }, i) => (
           <button key={label} type="button" onClick={() => go(i)} className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold ${step === i ? "text-zinc-900" : "text-zinc-500"}`} aria-current={step === i ? "step" : undefined}>
             {step === i && <motion.span layoutId="step-pill" transition={spring} className="absolute inset-0 rounded-xl bg-white shadow-sm" />}
-            <span className={`relative flex size-5 items-center justify-center rounded-full text-[11px] ${i < step ? "bg-emerald-500 text-white" : step === i ? "bg-zinc-900 text-white" : "bg-zinc-300 text-zinc-600"}`}>
-              {i < step ? <Check size={12} strokeWidth={3} /> : <Icon size={11} strokeWidth={2.6} />}
+            <span className={`relative flex size-5 items-center justify-center rounded-full text-[11px] ${done[i] ? "bg-emerald-500 text-white" : step === i ? "bg-zinc-900 text-white" : "bg-zinc-300 text-zinc-600"}`}>
+              {done[i] ? <Check size={12} strokeWidth={3} /> : <Icon size={11} strokeWidth={2.6} />}
             </span>
             <span className="relative">{label}</span>
           </button>
@@ -160,13 +162,14 @@ export function MonthSheet({
               society={society}
               billText={billText}
               fin={fin}
+              onGo={go}
             />
           )}
         </motion.div>
       </AnimatePresence>
 
       {/* Action bar: on Review it only appears when there is something to save */}
-      {(step < 2 || dirty || !hasBill || save.result) && <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 space-y-2">
+      {(step < 2 || dirty || save.result) && <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 space-y-2">
         <ResultNote result={save.result} />
         <div className="flex gap-2 rounded-[22px] border border-zinc-200/80 bg-white/90 p-2 shadow-[0_8px_30px_rgba(24,24,27,0.10)] backdrop-blur-xl">
           {step > 0 && (
@@ -425,6 +428,7 @@ function ReviewStep({
   society,
   billText,
   fin,
+  onGo,
 }: {
   month: string;
   bill: ReturnType<typeof computeBill>;
@@ -434,22 +438,75 @@ function ReviewStep({
   society: string;
   billText: string | null;
   fin: ReturnType<typeof useAction>;
+  onGo: (step: number) => void;
 }) {
+  const missing = bill.lines.filter((l) => l.from === null || l.to === null).map((l) => l.flatId);
+  const nothingYet = missing.length === bill.lines.length && bill.waterPoolPaise === 0 && bill.commonPoolPaise === 0;
+  // Missing readings / expenses are shown in the checklist; anything else (e.g. To < From) stays a warning.
+  const allOk = missing.length === 0 && bill.waterPoolPaise > 0 && bill.commonPoolPaise > 0 && bill.warnings.length === 0;
+  const otherWarnings = bill.warnings.filter((w) => !/meter reading missing|^No (water |shared )?expenses/.test(w));
+
+  if (nothingYet) {
+    return (
+      <div className="rounded-3xl border border-dashed border-zinc-300 bg-white px-6 py-10 text-center">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+          <Receipt size={26} />
+        </span>
+        <h2 className="mt-4 text-lg font-bold">Nothing to review yet</h2>
+        <p className="mt-1 text-[15px] text-zinc-500">Fill in this month&apos;s meter readings and expenses. The bill will appear here.</p>
+        <button type="button" className={`${btn.primary} mt-5 w-full`} onClick={() => onGo(0)}>
+          <Gauge size={18} /> Start with meter readings
+        </button>
+      </div>
+    );
+  }
+
   return (
     <>
-      <BillSummary month={month} bill={bill} carried={carried} />
-
-      {bill.warnings.length > 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[15px] text-amber-900">
-          <p className="mb-1 flex items-center gap-1.5 font-semibold">
-            <AlertTriangle size={17} /> Check before sending
+      {allOk ? (
+        <>
+          <BillSummary month={month} bill={bill} carried={carried} />
+          <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-800">
+            <Check size={18} strokeWidth={3} /> All set: 12 readings and both expense types filled in.
           </p>
-          <ul className="list-disc space-y-0.5 pl-5">
-            {bill.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        </div>
+        </>
+      ) : (
+        <>
+          <section className="rounded-3xl border border-zinc-200/80 bg-white p-4">
+            <h3 className="mb-2 text-base font-semibold">Ready to send?</h3>
+            <ul className="divide-y divide-zinc-100">
+              <CheckRow
+                ok={missing.length === 0}
+                label="Meter readings"
+                value={missing.length === 0 ? "All 12 filled" : `${12 - missing.length} of 12 filled`}
+                onFix={() => onGo(0)}
+              >
+                {missing.length > 0 && (
+                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                    {missing.map((id) => (
+                      <span key={id} className="rounded-md bg-rose-50 px-1.5 py-0.5 text-xs font-semibold text-rose-700">
+                        {id}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </CheckRow>
+              <CheckRow ok={bill.waterPoolPaise > 0} label="Water expenses" value={bill.waterPoolPaise > 0 ? formatPaise(bill.waterPoolPaise) : "Not entered"} onFix={() => onGo(1)} />
+              <CheckRow ok={bill.commonPoolPaise > 0} label="Shared expenses" value={bill.commonPoolPaise > 0 ? formatPaise(bill.commonPoolPaise) : "Not entered"} onFix={() => onGo(1)} />
+            </ul>
+            {otherWarnings.length > 0 && (
+              <ul className="mt-3 space-y-1 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                {otherWarnings.map((w) => (
+                  <li key={w} className="flex gap-1.5">
+                    <AlertTriangle size={15} className="mt-0.5 shrink-0" /> {w}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <BillSummary month={month} bill={bill} carried={carried} />
+        </>
       )}
 
       <FlatAmounts lines={bill.lines} />
@@ -471,6 +528,28 @@ function ReviewStep({
         <p className="rounded-2xl border border-dashed border-zinc-300 p-4 text-center text-[15px] text-zinc-500">Tap <strong>Save draft</strong> below, then you can share it.</p>
       )}
     </>
+  );
+}
+
+function CheckRow({ ok, label, value, onFix, children }: { ok: boolean; label: string; value: string; onFix: () => void; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3 py-2.5">
+      <span className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${ok ? "bg-emerald-500 text-white" : "bg-rose-100 text-rose-600"}`}>
+        {ok ? <Check size={14} strokeWidth={3} /> : <AlertTriangle size={13} strokeWidth={2.6} />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="text-[15px] font-medium">{label}</span>
+          <span className={`text-sm tabular ${ok ? "text-zinc-500" : "font-semibold text-rose-600"}`}>{value}</span>
+        </span>
+        {children}
+      </span>
+      {!ok && (
+        <button type="button" onClick={onFix} className="-my-1 min-h-9 shrink-0 rounded-lg px-2 text-sm font-semibold text-amber-700 active:bg-amber-50">
+          Fix
+        </button>
+      )}
+    </li>
   );
 }
 
