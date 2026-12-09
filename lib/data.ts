@@ -3,7 +3,7 @@ import { asc, desc, isNull, isNotNull } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Expense, Flat, MeterReading, Payment } from "@/db/schema";
 import { computeLedger, flatPayStatus, paidIndex, type BillLine, type MonthBill, type PayStatus } from "./billing";
-import { DEFAULT_SOCIETY_NAME, DEFAULT_UPI, FLAT_IDS } from "./constants";
+import { DEFAULT_SOCIETY_NAME, FLAT_IDS } from "./constants";
 import { formatPaise, toPaise } from "./money";
 import { currentMonthIST, isMonth, monthLabel, prevMonth } from "./months";
 
@@ -21,7 +21,8 @@ export async function getSettings(): Promise<AppSettings> {
   const m = new Map(rows.map((r) => [r.key, r.value]));
   return {
     societyName: m.get("society_name") || DEFAULT_SOCIETY_NAME,
-    upiNumber: m.get("upi_number") || DEFAULT_UPI,
+    // Kept out of the code (the repo is public): set in Settings, or UPI_NUMBER for the first deploy.
+    upiNumber: m.get("upi_number") || process.env.UPI_NUMBER || "",
     upiId: m.get("upi_id") || "",
     openingBalance: m.get("opening_balance") || "0",
     residentToken: m.get("resident_token") || process.env.RESIDENT_TOKEN || "",

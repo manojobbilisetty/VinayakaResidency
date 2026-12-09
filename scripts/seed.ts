@@ -13,7 +13,7 @@ config({ path: [".env.local", ".env"], quiet: true });
 
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb, schema, type Tx } from "../db";
-import { DEFAULT_SOCIETY_NAME, DEFAULT_UPI, FLAT_IDS } from "../lib/constants";
+import { DEFAULT_SOCIETY_NAME, FLAT_IDS } from "../lib/constants";
 
 const ACTOR = "seed-script";
 const NOV = "2026-11";
@@ -67,9 +67,10 @@ async function main() {
     // Settings (only if missing)
     const defaults: [string, string][] = [
       ["society_name", DEFAULT_SOCIETY_NAME],
-      ["upi_number", DEFAULT_UPI],
       ["opening_balance", "0.00"],
     ];
+    if (process.env.UPI_NUMBER) defaults.push(["upi_number", process.env.UPI_NUMBER.replace(/[\s-]/g, "")]);
+    else summary.push("UPI_NUMBER not set: add your PhonePe/GPay number in More → Settings");
     if (process.env.RESIDENT_TOKEN) defaults.push(["resident_token", process.env.RESIDENT_TOKEN]);
     for (const [key, value] of defaults) {
       const rows = await tx.insert(schema.settings).values({ key, value }).onConflictDoNothing().returning();

@@ -85,6 +85,7 @@ Vercel → project → **Settings → Environment Variables** (Production, and P
 | `APP_USERNAME` | the login name, e.g. `committee` |
 | `APP_PASSWORD_HASH` | the `scrypt:…` line from `npm run hash-password` |
 | `RESIDENT_TOKEN` | a long random string for the residents' link, e.g. `openssl rand -base64 24 \| tr '+/' '-_' \| tr -d '='` |
+| `UPI_NUMBER` | your PhonePe / GPay number (10 digits), printed on bills. Kept out of the code because the repo is public; you can change it later in More → Settings |
 
 `RESIDENT_TOKEN` is only the starting value: you can make a new link later in More → Settings.
 
@@ -104,6 +105,7 @@ Then (the URL is in `.env.production.local` as `DATABASE_URL_UNPOOLED`):
 ```bash
 export DATABASE_URL='postgresql://neondb_owner:...@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'
 export RESIDENT_TOKEN='the same value you set in Vercel'
+export UPI_NUMBER='your 10-digit PhonePe / GPay number'
 npm run db:migrate
 npm run db:seed
 ```

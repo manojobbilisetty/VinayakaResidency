@@ -29,7 +29,6 @@ export const SALARY_TYPES = ["salary", "advance", "deduction", "bonus"] as const
 export type SalaryType = (typeof SALARY_TYPES)[number];
 
 export const DEFAULT_SOCIETY_NAME = "Vinayaka Residency";
-export const DEFAULT_UPI = "0000000000";
 
 /** The expense lines on the monthly sheet, in the order of the Excel sheet. */
 export const SHEET_CATEGORIES = [
