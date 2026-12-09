@@ -41,13 +41,12 @@ input::-webkit-inner-spin-button {
   margin: 0;
 }
 
-@keyframes twinkle {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 0.9; }
+@keyframes drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(260px); }
 }
-.twinkle {
-  animation: twinkle 3.2s ease-in-out infinite;
-}
+.drift-slow { animation: drift 38s linear infinite alternate; }
+.drift-fast { animation: drift 26s linear infinite alternate-reverse; }
 @media (prefers-reduced-motion: reduce) {
-  .twinkle { animation: none; }
+  .drift-slow, .drift-fast { animation: none; }
 }

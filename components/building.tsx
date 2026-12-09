@@ -117,69 +117,84 @@ export function CollectView(props: Props) {
   );
 }
 
-/* ───────── Building facade ───────── */
-
-const STARS = [
-  [8, 10], [18, 26], [30, 8], [44, 18], [58, 6], [70, 22], [86, 12], [92, 30], [12, 42], [80, 44], [24, 58], [94, 56],
-];
+/* ───────── Building (daytime) ───────── */
 
 function Facade({ rows, hasBill, society, onOpen }: { rows: FlatRow[]; hasBill: boolean; society: string; onOpen: (id: string) => void }) {
   const byId = new Map(rows.map((r) => [r.flatId, r]));
   return (
-    <div className="relative select-none overflow-hidden rounded-[28px] bg-[linear-gradient(180deg,#1e1b4b_0%,#3b2a6b_38%,#9a4a68_72%,#f2a65a_100%)] px-6 pt-10">
-      {/* sky */}
-      {STARS.map(([x, y], i) => (
-        <span key={i} className="twinkle absolute size-[3px] rounded-full bg-white" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i % 5) * 0.6}s` }} />
-      ))}
-      <div className="absolute right-7 top-6 size-9 rounded-full bg-amber-50 shadow-[0_0_30px_8px_rgba(255,247,220,0.35)]">
-        <div className="absolute -right-1 -top-1 size-8 rounded-full bg-[#2c2459]" />
-      </div>
+    <div className="relative select-none overflow-hidden rounded-[28px] border border-sky-100 bg-[linear-gradient(180deg,#dbeafe_0%,#eff6ff_45%,#fdf8ee_100%)] px-5 pt-9">
+      {/* sun + clouds */}
+      <div className="absolute right-6 top-5 size-12 rounded-full bg-amber-300 shadow-[0_0_0_10px_rgba(252,211,77,0.25),0_0_40px_14px_rgba(252,211,77,0.35)]" />
+      <Cloud className="drift-slow left-[-10%] top-6 w-20" />
+      <Cloud className="drift-fast left-[55%] top-14 w-14 opacity-80" />
 
-      <div className="relative mx-auto max-w-[17rem]">
-        {/* parapet + water tank */}
-        <div className="mx-auto flex h-4 w-[40%] items-end justify-center">
-          <div className="h-4 w-10 rounded-t-sm bg-[#3a302c]" />
+      <div className="relative mx-auto max-w-[17.5rem]">
+        {/* roof */}
+        <div className="mx-auto flex h-5 w-[34%] items-end justify-center gap-2">
+          <div className="h-5 w-9 rounded-t-md bg-[#e9dcc6]" />
         </div>
-        <div className="h-3 rounded-t-md bg-[#2b2421]" />
+        <div className="-mx-2 h-3.5 rounded-t-lg bg-[#d9775a]" />
 
         {/* facade */}
-        <div className="border-x-[6px] border-[#2b2421] bg-[linear-gradient(180deg,#5b4b43,#4a3d37)] px-3 pt-3">
+        <div className="border-x-[5px] border-[#ead9bd] bg-[#fffaf1] px-3 pt-3 shadow-[inset_0_-8px_16px_rgba(234,217,189,0.35)]">
           {FLOORS.map((floor, fi) => (
-            <div key={floor} className="mb-2.5">
-              <div className="flex gap-3">
+            <div key={floor} className="mb-2">
+              <div className="flex gap-2.5">
                 {[1, 2].map((n) => {
                   const r = byId.get(`${floor}0${n}`);
-                  return r ? <Window key={n} row={r} hasBill={hasBill} delay={(fi * 2 + n) * 0.04} onClick={() => onOpen(r.flatId)} /> : <div key={n} className="flex-1" />;
+                  return r ? <Window key={n} row={r} hasBill={hasBill} delay={(fi * 2 + n) * 0.05} onClick={() => onOpen(r.flatId)} /> : <div key={n} className="flex-1" />;
                 })}
               </div>
-              {/* floor slab */}
-              <div className="mt-2.5 h-1 rounded-full bg-[#3a302c]" />
+              {/* balcony rail */}
+              <div className="mt-2 h-1.5 rounded-full bg-[#efe2cc]" />
             </div>
           ))}
 
-          {/* ground floor */}
-          <div className="relative flex items-end justify-between pb-0 pt-1">
-            <div className="mb-2 h-7 w-12 rounded-sm bg-[#3a302c]" />
+          {/* entrance */}
+          <div className="flex items-end justify-between pt-1">
+            <Shrub />
             <div className="flex flex-col items-center">
-              <p className="mb-1 rounded-sm bg-[#2b2421] px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.18em] text-amber-200/90">{society}</p>
-              <div className="h-12 w-14 rounded-t-[14px] border-x-4 border-t-4 border-[#2b2421] bg-[linear-gradient(180deg,#fde68a,#f59e0b)] shadow-[0_0_24px_rgba(251,191,36,0.45)]" />
+              <p className="mb-1 rounded-md bg-[#d9775a] px-2 py-0.5 text-[8px] font-bold uppercase tracking-[0.18em] text-white">{society}</p>
+              <div className="flex h-12 w-14 gap-0.5 rounded-t-xl border-x-4 border-t-4 border-[#ead9bd] bg-[#ead9bd]">
+                <div className="flex-1 rounded-tl-lg bg-[#b7794a]" />
+                <div className="flex-1 rounded-tr-lg bg-[#a86d42]" />
+              </div>
             </div>
-            <div className="mb-2 h-7 w-12 rounded-sm bg-[#3a302c]" />
+            <Shrub />
           </div>
         </div>
       </div>
 
-      {/* ground + trees */}
-      <div className="relative -mx-6 h-6 bg-[#2b2421]">
-        <div className="absolute -top-8 left-5 size-10 rounded-full bg-[#2f3d2c]" />
-        <div className="absolute -top-6 right-6 size-8 rounded-full bg-[#2f3d2c]" />
+      {/* lawn */}
+      <div className="relative -mx-5 h-5 bg-[#bfe3b4]">
+        <div className="absolute -top-9 left-4 size-12 rounded-full bg-[#86c27a]" />
+        <div className="absolute -top-6 left-12 size-8 rounded-full bg-[#9fd18f]" />
+        <div className="absolute -top-8 right-5 size-11 rounded-full bg-[#86c27a]" />
       </div>
+      <div className="relative -mx-5 flex justify-center gap-4 bg-[#bfe3b4] pb-3 text-[11px] font-semibold text-emerald-950/70">
+        <Legend className="bg-emerald-500" label="Paid" />
+        <Legend className="bg-[linear-gradient(to_top,#fbbf24_50%,#fff_50%)] ring-1 ring-amber-300" label="Part" />
+        <Legend className="bg-white ring-1 ring-rose-300" label="Pending" />
+      </div>
+    </div>
+  );
+}
 
-      <div className="relative -mx-6 flex justify-center gap-4 bg-[#2b2421] pb-3 text-[11px] font-medium text-zinc-300">
-        <Legend className="bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]" label="Paid" />
-        <Legend className="bg-[linear-gradient(to_top,#fbbf24_50%,#334155_50%)]" label="Part" />
-        <Legend className="bg-slate-700 ring-1 ring-slate-500" label="Pending" />
-      </div>
+function Cloud({ className }: { className: string }) {
+  return (
+    <div className={`absolute h-5 ${className}`} aria-hidden>
+      <div className="absolute bottom-0 h-3.5 w-full rounded-full bg-white" />
+      <div className="absolute bottom-1.5 left-[18%] size-5 rounded-full bg-white" />
+      <div className="absolute bottom-1 left-[45%] size-4 rounded-full bg-white" />
+    </div>
+  );
+}
+
+function Shrub() {
+  return (
+    <div className="mb-0 flex h-8 w-12 items-end justify-center" aria-hidden>
+      <div className="h-6 w-6 rounded-full bg-[#9fd18f]" />
+      <div className="-ml-2 h-8 w-7 rounded-full bg-[#86c27a]" />
     </div>
   );
 }
@@ -187,46 +202,43 @@ function Facade({ rows, hasBill, society, onOpen }: { rows: FlatRow[]; hasBill: 
 function Legend({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={`inline-block size-3 rounded-[3px] ${className}`} /> {label}
+      <span className={`inline-block size-3 rounded-[4px] ${className}`} /> {label}
     </span>
   );
 }
 
 function Window({ row, hasBill, delay, onClick }: { row: FlatRow; hasBill: boolean; delay: number; onClick: () => void }) {
-  const lit = hasBill && row.status === "paid";
+  const paid = hasBill && row.status === "paid";
   const part = hasBill && row.status === "part";
-  const caption = !hasBill ? "No bill" : lit ? `Paid${row.lastPaidOn ? ` ${shortDate(row.lastPaidOn)}` : ""}` : `${formatPaise(row.duePaise)} due`;
+  const totalPaise = (row.line?.total ?? 0) * 100;
+  const fill = paid ? 1 : part && totalPaise ? Math.min(0.92, Math.max(0.12, row.paidPaise / totalPaise)) : 0;
+  const caption = !hasBill ? "No bill" : paid ? `Paid${row.lastPaidOn ? ` ${shortDate(row.lastPaidOn)}` : ""}` : part ? `${formatPaise(row.duePaise)} left` : `${formatPaise(row.duePaise)} due`;
   return (
     <motion.button
       type="button"
       onClick={onClick}
-      whileTap={{ scale: 0.9 }}
-      initial={false}
-      animate={{ boxShadow: lit ? "0 0 26px 4px rgba(251,191,36,0.55)" : part ? "0 0 14px 1px rgba(251,191,36,0.3)" : "0 0 0 0 rgba(0,0,0,0)" }}
-      transition={{ type: "spring", stiffness: 500, damping: 25, boxShadow: { duration: 0.8, delay } }}
-      className="relative flex min-h-[4.25rem] flex-1 flex-col items-center justify-center overflow-hidden rounded-[10px] border-[3px] border-[#2b2421] bg-slate-700 px-1 text-center"
+      whileTap={{ scale: 0.92 }}
+      transition={{ type: "spring", stiffness: 500, damping: 25 }}
+      className={`relative flex min-h-[4.25rem] flex-1 flex-col items-center justify-center overflow-hidden rounded-xl border-2 bg-white px-1 text-center shadow-[0_2px_0_rgba(0,0,0,0.04)] ${
+        paid ? "border-emerald-500" : part ? "border-amber-300" : hasBill ? "border-rose-200" : "border-dashed border-zinc-300"
+      }`}
       aria-label={`Flat ${row.flatId}: ${caption}`}
     >
-      {/* light */}
-      {(lit || part) && (
+      {/* fill rises from the bottom as the flat pays */}
+      {fill > 0 && (
         <motion.span
-          className={`absolute inset-x-0 bottom-0 ${lit ? "top-0 bg-[linear-gradient(180deg,#fef3c7,#fcd34d_55%,#f59e0b)]" : "top-1/2 bg-[linear-gradient(180deg,#fcd34d,#f59e0b)]"}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay }}
+          className={`absolute inset-x-0 bottom-0 origin-bottom ${paid ? "bg-emerald-500" : "bg-amber-300"}`}
+          style={{ height: `${fill * 100}%` }}
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
         />
       )}
-      {lit && (
-        <>
-          {/* curtains */}
-          <motion.span className="absolute inset-y-0 left-0 w-[18%] bg-amber-600/35" initial={{ x: "40%" }} animate={{ x: 0 }} transition={{ duration: 0.7, delay: delay + 0.2 }} />
-          <motion.span className="absolute inset-y-0 right-0 w-[18%] bg-amber-600/35" initial={{ x: "-40%" }} animate={{ x: 0 }} transition={{ duration: 0.7, delay: delay + 0.2 }} />
-        </>
-      )}
-      {/* glass reflection */}
-      <span className="absolute -left-4 top-0 h-full w-6 rotate-12 bg-white/10" />
-      <span className={`relative text-base font-bold leading-none ${lit || part ? "text-zinc-900" : "text-slate-200"}`}>{row.flatId}</span>
-      <span className={`relative mt-1 rounded px-1 text-[10px] font-semibold leading-tight ${lit ? "text-amber-900" : part ? "bg-slate-800/70 text-amber-100" : "text-slate-400"}`}>{caption}</span>
+      <span className={`relative flex items-center gap-1 text-base font-bold leading-none ${paid ? "text-white" : "text-zinc-800"}`}>
+        {paid && <Check size={14} strokeWidth={3.2} />}
+        {row.flatId}
+      </span>
+      <span className={`relative mt-1 text-[10px] font-semibold leading-tight ${paid ? "text-emerald-50" : part ? "text-amber-900" : hasBill ? "text-rose-600" : "text-zinc-400"}`}>{caption}</span>
     </motion.button>
   );
 }
