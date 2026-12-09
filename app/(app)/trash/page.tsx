@@ -37,14 +37,14 @@ export default async function TrashPage() {
         <section>
           <h2 className="mb-2 font-semibold">Trash</h2>
           {trash.length === 0 ? (
-            <p className="text-sm text-stone-500">Nothing deleted. 👍</p>
+            <p className="text-sm text-zinc-500">Nothing deleted.</p>
           ) : (
-            <ul className="divide-y divide-stone-100 rounded-2xl border border-stone-200 bg-white">
+            <ul className="divide-y divide-zinc-100 overflow-hidden rounded-3xl border border-zinc-200/80 bg-white">
               {trash.map((t) => (
                 <li key={`${t.entity}-${t.id}`} className="flex items-center justify-between gap-3 px-3 py-2">
                   <div className="min-w-0 text-sm">
                     <p className="font-medium">{t.label}</p>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-zinc-500">
                       Deleted {fmtTime(t.deletedAt)}
                       {t.deletedBy ? ` by ${t.deletedBy}` : ""}
                     </p>
@@ -58,28 +58,28 @@ export default async function TrashPage() {
 
         <section>
           <h2 className="mb-2 font-semibold">History</h2>
-          <p className="mb-2 text-xs text-stone-500">Every change, newest first (last 300).</p>
+          <p className="mb-2 text-xs text-zinc-500">Every change, newest first (last 300).</p>
           {log.length === 0 ? (
-            <Card className="text-sm text-stone-500">No changes recorded yet.</Card>
+            <Card className="text-sm text-zinc-500">No changes recorded yet.</Card>
           ) : (
             <ul className="space-y-2">
               {log.map((e) => {
                 const diff = changes(e.before, e.after);
                 return (
-                  <li key={e.id} className="rounded-2xl border border-stone-200 bg-white px-3 py-2 text-sm">
+                  <li key={e.id} className="rounded-2xl border border-zinc-200 bg-white px-3 py-2 text-sm">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${ACTION_STYLE[e.action] ?? "bg-stone-100"}`}>{e.action}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${ACTION_STYLE[e.action] ?? "bg-zinc-100"}`}>{e.action}</span>
                       <span className="font-medium">
                         {e.entity.replace("_", " ")} {e.entityId}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-xs text-stone-500">
+                    <p className="mt-0.5 text-xs text-zinc-500">
                       {fmtTime(e.at)} · {e.userEmail}
                     </p>
                     {diff.length > 0 && (
                       <details className="mt-1">
-                        <summary className="cursor-pointer text-xs text-stone-600">{diff.length} field{diff.length === 1 ? "" : "s"}</summary>
-                        <ul className="mt-1 space-y-0.5 break-words font-mono text-xs text-stone-700">
+                        <summary className="cursor-pointer text-xs text-zinc-600">{diff.length} field{diff.length === 1 ? "" : "s"}</summary>
+                        <ul className="mt-1 space-y-0.5 break-words font-mono text-xs text-zinc-700">
                           {diff.map((d) => (
                             <li key={d}>{d}</li>
                           ))}
