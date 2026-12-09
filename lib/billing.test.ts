@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeBill, computeLedger, flatPayStatus, type BillFlatInput } from "./billing";
+import { computeBill, computeLedger, flatPayStatus, toSnapshot, type BillFlatInput } from "./billing";
 import { toPaise, paiseToString } from "./money";
 
 // November 2026, straight from the committee's Excel sheet.
@@ -167,7 +167,7 @@ describe("computeLedger", () => {
 
   it("uses the frozen snapshot for a finalized month, even if expenses change", () => {
     const first = computeLedger({ readings, expenses, payments: [], bills: [] }).get("2026-11")!;
-    const { month: _m, status: _s, source: _src, ...snapshot } = first;
+    const snapshot = toSnapshot(first);
     const ledger = computeLedger({
       readings,
       expenses: [...expenses, { month: "2026-11", category: "Repairs", amount: "12000" }],

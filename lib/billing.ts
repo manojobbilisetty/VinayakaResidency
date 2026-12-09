@@ -269,3 +269,9 @@ export function flatPayStatus(totalRupees: number, paidPaise: number): { duePais
   const status: PayStatus = duePaise === 0 ? "paid" : paidPaise > 0 ? "part" : "pending";
   return { duePaise, status };
 }
+
+/** The frozen copy stored in bills.snapshot when a bill is finalized. */
+export function toSnapshot(bill: MonthBill): BillResult {
+  const { month: _month, status: _status, source: _source, ...snapshot } = bill; // eslint-disable-line @typescript-eslint/no-unused-vars
+  return snapshot;
+}
