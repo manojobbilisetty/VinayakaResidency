@@ -14,6 +14,8 @@ export interface AppSettings {
   upiId: string;
   openingBalance: string;
   residentToken: string;
+  /** Short public link /pending on? Unset counts as on. */
+  publicLink: boolean;
 }
 
 export async function getSettings(): Promise<AppSettings> {
@@ -26,6 +28,7 @@ export async function getSettings(): Promise<AppSettings> {
     upiId: m.get("upi_id") || "",
     openingBalance: m.get("opening_balance") || "0",
     residentToken: m.get("resident_token") || process.env.RESIDENT_TOKEN || "",
+    publicLink: m.get("public_link") !== "off",
   };
 }
 

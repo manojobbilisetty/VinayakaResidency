@@ -13,12 +13,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
   const url = settings.residentToken && host ? `${proto}://${host}/r/${settings.residentToken}` : null;
+  const shortUrl = host ? `${proto}://${host}/pending` : null;
   return (
     <>
       <PageHeader title="Settings" society={settings.societyName} back="/more" />
       <main className="mx-auto max-w-lg space-y-4 p-4">
         <SettingsForm societyName={settings.societyName} upiNumber={settings.upiNumber} upiId={settings.upiId} openingBalance={settings.openingBalance} />
-        <ResidentLink url={url} />
+        <ResidentLink url={url} shortUrl={shortUrl} publicOn={settings.publicLink} />
         <Card className="space-y-2">
           <h2 className="font-semibold">Backups</h2>
           <p className="text-sm text-zinc-600">A full database dump is also saved to GitHub every night at 2 AM.</p>

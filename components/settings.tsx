@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { rotateResidentToken, saveSettings } from "@/app/actions";
+import { rotateResidentToken, saveSettings, setPublicLink } from "@/app/actions";
 import { btn, Card, CopyButton, Field, input, ResultNote, useAction } from "./ui";
 
 export function SettingsForm({ societyName, upiNumber, upiId, openingBalance }: { societyName: string; upiNumber: string; upiId: string; openingBalance: string }) {
@@ -38,29 +38,56 @@ export function SettingsForm({ societyName, upiNumber, upiId, openingBalance }: 
   );
 }
 
-export function ResidentLink({ url }: { url: string | null }) {
+export function ResidentLink({ url, shortUrl, publicOn }: { url: string | null; shortUrl: string | null; publicOn: boolean }) {
   const a = useAction();
+  const p = useAction();
   return (
     <Card className="space-y-3">
       <h2 className="font-semibold">Resident link (read-only)</h2>
       <p className="text-sm text-zinc-600">Share in the WhatsApp group. Shows amounts and paid status only: no names or phone numbers.</p>
-      {url ? (
-        <p className="break-all rounded-xl bg-zinc-50 px-3 py-2 font-mono text-xs">{url}</p>
-      ) : (
-        <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">No link yet. Set RESIDENT_TOKEN or create one below.</p>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {url && <CopyButton label="Copy link" text={url} />}
-        <button
-          type="button"
-          className={url ? btn.danger : `${btn.primary} col-span-2`}
-          disabled={a.pending}
-          onClick={() => (!url || confirm("Create a new link? The old link will stop working for everyone.")) && a.run(() => rotateResidentToken())}
-        >
-          {url ? "New link" : "Create link"}
-        </button>
+
+      <div className="space-y-2 rounded-xl border border-zinc-200 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Short link</h3>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${publicOn ? "bg-emerald-50 text-emerald-700" : "bg-zinc-100 text-zinc-600"}`}>{publicOn ? "On" : "Off"}</span>
+        </div>
+        {shortUrl && <p className="break-all rounded-xl bg-zinc-50 px-3 py-2 font-mono text-sm">{shortUrl}</p>}
+        <p className="text-xs text-zinc-500">Easy to type, but anyone who knows it can open it. Turn it off any time.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {publicOn && shortUrl && <CopyButton label="Copy short link" text={shortUrl} />}
+          <button
+            type="button"
+            className={publicOn ? btn.secondary : `${btn.primary} col-span-2`}
+            disabled={p.pending}
+            onClick={() => p.run(() => setPublicLink(!publicOn))}
+          >
+            {publicOn ? "Turn off" : "Turn on short link"}
+          </button>
+        </div>
+        <ResultNote result={p.result} />
       </div>
-      <ResultNote result={a.result} />
+
+      <div className="space-y-2 rounded-xl border border-zinc-200 p-3">
+        <h3 className="text-sm font-semibold">Private link</h3>
+        {url ? (
+          <p className="break-all rounded-xl bg-zinc-50 px-3 py-2 font-mono text-xs">{url}</p>
+        ) : (
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">No link yet. Set RESIDENT_TOKEN or create one below.</p>
+        )}
+        <p className="text-xs text-zinc-500">Hard to guess. If it gets shared too widely, make a new one.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {url && <CopyButton label="Copy link" text={url} />}
+          <button
+            type="button"
+            className={url ? btn.danger : `${btn.primary} col-span-2`}
+            disabled={a.pending}
+            onClick={() => (!url || confirm("Create a new link? The old link will stop working for everyone.")) && a.run(() => rotateResidentToken())}
+          >
+            {url ? "New link" : "Create link"}
+          </button>
+        </div>
+        <ResultNote result={a.result} />
+      </div>
     </Card>
   );
 }

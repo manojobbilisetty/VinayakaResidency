@@ -419,6 +419,13 @@ export async function saveSettings(input: { societyName: string; upiNumber: stri
   });
 }
 
+export async function setPublicLink(on: boolean): Promise<ActionResult> {
+  return run(async () => {
+    await mutate((tx, v) => putSetting(tx, v, "public_link", on ? "on" : "off"));
+    return on ? "Short link is on." : "Short link is off. It now shows “not found”.";
+  });
+}
+
 export async function rotateResidentToken(): Promise<ActionResult> {
   return run(async () => {
     const token = randomBytes(18).toString("base64url");
